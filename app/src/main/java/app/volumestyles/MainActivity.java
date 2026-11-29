@@ -83,7 +83,7 @@ public final class MainActivity extends Activity {
             if(MixerService.instance!=null)MixerService.instance.hide();recreate();
         });
         page.addView(directions);Ui.gap(page,12);
-        page.addView(Ui.caption(this,"MAIN SLIDER AND VOLUME BUTTONS"));
+        page.addView(Ui.caption(this,"MAIN VOLUME CONTROL"));
         Spinner mainStream=new Spinner(this);
         ArrayAdapter<String> streamAdapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,PanelOptions.LABELS){
             @Override public View getView(int position,View convert,ViewGroup parent){
@@ -94,7 +94,7 @@ public final class MainActivity extends Activity {
             }
         };
         streamAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        mainStream.setAdapter(streamAdapter);mainStream.setSelection(PanelOptions.index(this));mainStream.setContentDescription("Choose main volume slider");
+        mainStream.setAdapter(streamAdapter);mainStream.setSelection(PanelOptions.index(this));mainStream.setContentDescription("Choose the single main volume control");
         mainStream.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onNothingSelected(AdapterView<?> parent){}
             public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
@@ -104,10 +104,10 @@ public final class MainActivity extends Activity {
             }
         });
         page.addView(mainStream,new LinearLayout.LayoutParams(-1,Ui.dp(this,52)));
-        page.addView(Ui.text(this,"The compact panel and volume buttons control this stream. Expand to show all system and app sliders. Some phones link ring and notification levels.",13,Ui.muted(this)));
+        page.addView(Ui.text(this,"Choose the single slider shown before expanding. Volume buttons adjust this control too. It stays first when you sort the other panels. Some phones link ring and notification levels.",13,Ui.muted(this)));
         Ui.gap(page,16);
         page.addView(new CustomizationView(this,()->{
-            if(MixerService.instance!=null)MixerService.instance.hide();
+            if(MixerService.instance!=null)MixerService.instance.rebuildPanel();
             if(mixer!=null){
                 ViewGroup parent=(ViewGroup)mixer.getParent();int index=parent.indexOfChild(mixer);
                 parent.removeView(mixer);mixer=new PanelView(this,false);parent.addView(mixer,index);

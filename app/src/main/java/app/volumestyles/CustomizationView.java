@@ -7,11 +7,37 @@ final class CustomizationView extends LinearLayout {
  CustomizationView(Context c,Runnable redraw){
   super(c);this.c=c;setOrientation(VERTICAL);int p=Ui.dp(c,18);setPadding(p,p,p,p);setBackground(Ui.shape(c,Ui.card(c),24));
   addView(Ui.text(c,"Panel size and position",19,Ui.text(c)));Ui.gap(this,12);
-  choice("Size",new String[]{"Compact","Balanced","Large"},PanelOptions.size(c),i->{MixerService.prefs(c).edit().putInt("panel_size",i).apply();redraw.run();});
+  choice("Panel width",new String[]{"Compact","Balanced","Large"},PanelOptions.size(c),i->{MixerService.prefs(c).edit().putInt("panel_size",i).apply();redraw.run();});
+  addView(Ui.caption(c,"VERTICAL SLIDER HEIGHT"));
+  TextView heightValue=Ui.text(c,PanelOptions.length(c)+" dp",13,Ui.text(c));addView(heightValue);
+  SeekBar height=new SeekBar(c);height.setMax(224);height.setProgress(PanelOptions.length(c)-96);height.setContentDescription("Vertical slider height");
+  height.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onProgressChanged(SeekBar bar,int value,boolean user){
+    int dp=value+96;heightValue.setText(dp+" dp");
+    if(user)MixerService.prefs(c).edit().putInt("vertical_length_dp",dp).apply();
+   }
+   public void onStartTrackingTouch(SeekBar bar){}
+   public void onStopTrackingTouch(SeekBar bar){Haptics.tap(c);redraw.run();}
+  });
+  addView(height,new LayoutParams(-1,Ui.dp(c,48)));
+  addView(Ui.text(c,"96-320 dp. Applies to vertical sliders independently from panel width.",12,Ui.muted(c)));Ui.gap(this,12);
   choice("Screen edge",new String[]{"Right","Left"},PanelOptions.left(c)?1:0,i->{MixerService.prefs(c).edit().putBoolean("panel_left",i==1).apply();resize();});
   range("Height on screen",PanelOptions.percent(c),100,value->{MixerService.prefs(c).edit().putInt("panel_y",value).apply();resize();},true);
   range("Distance from edge",PanelOptions.inset(c)-8,56,value->{MixerService.prefs(c).edit().putInt("panel_inset",value+8).apply();resize();},false);
-  choice("Haptic feedback",new String[]{"Off","Light","Strong"},MixerService.prefs(c).getInt("haptics",1),i->{MixerService.prefs(c).edit().putInt("haptics",i).apply();Haptics.tap(c);});
+  boolean enabled=MixerService.prefs(c).getBoolean("haptics_enabled",MixerService.prefs(c).getInt("haptics",1)>0);
+  Switch haptics=new Switch(c);haptics.setText("Haptic feedback");haptics.setTextColor(Ui.text(c));haptics.setChecked(enabled);addView(haptics);
+  Button strength=Ui.button(c,MixerService.prefs(c).getInt("haptics",1)==2?"Intensity: Strong":"Intensity: Light",()->{});
+  strength.setEnabled(enabled);
+  strength.setOnClickListener(v->{
+   int level=MixerService.prefs(c).getInt("haptics",1)==2?1:2;
+   MixerService.prefs(c).edit().putInt("haptics",level).apply();strength.setText(level==2?"Intensity: Strong":"Intensity: Light");Haptics.tap(c);
+  });
+  haptics.setOnCheckedChangeListener((button,value)->{
+   android.content.SharedPreferences.Editor edit=MixerService.prefs(c).edit().putBoolean("haptics_enabled",value);
+   if(value&&MixerService.prefs(c).getInt("haptics",1)==0)edit.putInt("haptics",1);
+   edit.apply();strength.setEnabled(value);if(value)Haptics.tap(c);
+  });
+  addView(strength);
   addView(Ui.text(c,"Haptics follow your phone's touch-vibration setting.",12,Ui.muted(c)));Ui.gap(this,16);
   addView(Ui.text(c,"Expanded system sliders",17,Ui.text(c)));Ui.gap(this,8);
   addView(Ui.text(c,"Choose extra controls. The selected main slider always stays visible.",12,Ui.muted(c)));
@@ -22,6 +48,7 @@ final class CustomizationView extends LinearLayout {
    check.setOnCheckedChangeListener((button,value)->{MixerService.prefs(c).edit().putBoolean("stream_visible_"+stream,value).apply();Haptics.tap(c);redraw.run();});
    addView(check);
   }
+  Ui.gap(this,16);addView(new PanelOrderEditor(c,redraw));Ui.gap(this,12);
   addView(Ui.button(c,"Preview floating panel",()->{if(MixerService.instance!=null)MixerService.instance.show();else Toast.makeText(c,"Enable the mixer first",Toast.LENGTH_SHORT).show();}));
  }
  private void resize(){if(MixerService.instance!=null)MixerService.instance.resizePanel();}

@@ -10,16 +10,16 @@ Prototype / debug builds. Previously named **Volume Styles**. Install updates ov
 
 - Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
 - Saved per-app relative volume; muted and paused apps remain recoverable.
-- Compact main slider with bottom expand/collapse and close actions.
+- Compact main slider with one bottom expand/collapse action. Tap outside to dismiss; there is no bottom close button or outer floating-card background.
 - Expanded media, ring, notification, alarm, system, call and app sliders.
 - Choose the main stream and the stream adjusted by volume keys.
 - Sound, Vibrate and Silent controls with guarded permission handling.
 - Ten visual themes: Midnight, Paper, Aurora, One UI inspired, Android 15, Android 11, Android 12 / Monet, OxygenOS inspired, Nothing dots and HyperOS glass inspired.
 - Wallpaper colors on Android 12+, and fallback palettes on older versions.
-- Horizontal or vertical controls; Compact, Balanced and Large sizes.
+- Horizontal or vertical controls; Compact, Balanced and Large width presets, plus independent 96-320 dp vertical slider height.
 - Left/right placement, vertical position and distance from the edge.
-- Individual extra system-slider switches; the main slider stays available.
-- Optional rate-limited haptics that respect touch-vibration settings.
+- Individual extra system-slider switches and saved system/app panel ordering with up/down arrows. The selected main slider stays first.
+- An explicit haptics on/off switch with separate Light/Strong intensity; feedback is rate-limited and respects touch-vibration settings.
 - Guided first-launch setup with live, disabled Granted buttons.
 
 ## Installation
@@ -80,11 +80,12 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.3.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.3.0) | Compact panel, system controls, pause retention | Build/lint and 14 tests |
 | [0.4.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.4.0) | Style references, previews, customization, setup | Build/lint and 26 tests |
 | [0.5.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.5.0) | Stylish Volume branding and compatible update | Build/lint and 26 tests |
+| [0.6.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.6.0) | Clear floating panel, ordering, main-control clarity, haptic toggle and custom height | Build/lint and 36 tests |
 
 Each release includes an APK, SHA-256 checksum, source snapshot and available diagnostics. Recent versions still need physical-phone checks for appearance, permission lifecycle, rotation, haptics and manufacturer behavior.
 
 ## History and credits
 
-No original Git commits existed in the workspace. Saved version archives were imported as one commit per version, with matching annotated tags. Commits and releases were created during publication, without backdating. The historical APKs and source snapshots remain unchanged; older versions retain the Volume Styles name.
+No original Git commits existed in the workspace. The initial v0.1.0-v0.5.0 source archives were imported as one commit per version, with matching annotated tags. Later versions use normal development commits. Commits and releases were created during publication, without backdating. The historical APKs and source snapshots remain unchanged; older versions retain the Volume Styles name.
 
 A separate documentation commit adds this README and changelog. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for reference projects, adaptations and retained notices.

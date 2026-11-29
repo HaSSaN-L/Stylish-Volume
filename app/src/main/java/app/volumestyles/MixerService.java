@@ -67,7 +67,7 @@ public final class MixerService extends Service {
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(5);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(6);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
@@ -219,6 +219,7 @@ public final class MixerService extends Service {
         layout.y=PanelOptions.offset(screenHeight,layout.height,PanelOptions.percent(this),safe);
     }
 
+    public void rebuildPanel() { if(panel!=null) { panel.reload(); refreshPanelLayout(); extend(); } }
     public void resizePanel() { refreshPanelLayout(); extend(); }
     private void refreshPanelLayout() {
         if(panel==null||panelWindow==null||panelWindow.getLayoutParams()==null)return;

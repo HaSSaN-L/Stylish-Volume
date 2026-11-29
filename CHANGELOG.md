@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+- Remove the bottom close button and the floating panel's outer background/shadow.
+- Keep expand/collapse at the bottom; dismiss by touching outside.
+- Clarify the main volume control selector and keep that control pinned first.
+- Reorder remaining system/app panels with saved up/down ordering.
+- Refresh the order editor when detected apps or visible streams change.
+- Add a haptic on/off switch independent from intensity, retaining old Off choices.
+- Add independent 96-320 dp vertical slider height.
+- Build/lint and 36 tests passed. Phone layout checks remain pending.
+
 ## 0.5.0
 - Stylish Volume application, notification, accessibility and setup branding.
 - Preserve package ID, preferences and update signer.

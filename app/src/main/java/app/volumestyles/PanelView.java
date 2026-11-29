@@ -19,9 +19,10 @@ final class PanelView extends LinearLayout {
  public PanelView(Context c){this(c,false);}
  PanelView(Context c,boolean floating){
   super(c);this.c=c;this.floating=floating;this.vertical=Ui.vertical(c);expanded=!floating;
-  setOrientation(VERTICAL);setElevation(Ui.dp(c,floating?14:0));render();
+  setOrientation(VERTICAL);setElevation(0);render();
  }
  boolean expanded(){return expanded;}
+ void reload(){if(!dragging)render();}
  private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
  private Button action(String title,Runnable run){
   Button b=Ui.button(c,title,()->{Haptics.tap(c);run.run();extend();});
@@ -30,7 +31,7 @@ final class PanelView extends LinearLayout {
  }
  private void render(){
   removeAllViews();streamSliders.clear();streamValues.clear();appSliders.clear();appValues.clear();signature="";
-  int p=Ui.dp(c,expanded?12:8);setPadding(p,p,p,p);setBackground(Ui.panelBackground(c));
+  int p=Ui.dp(c,expanded?12:8);setPadding(p,p,p,p);if(floating)setBackground(null);else setBackground(Ui.panelBackground(c));
   int main=PanelOptions.main(c);
   mode=Ui.text(c,"",12,Ui.accent(c));
   if(expanded){
@@ -59,7 +60,7 @@ final class PanelView extends LinearLayout {
   apps=Ui.column(c);apps.setOrientation(vertical?HORIZONTAL:VERTICAL);
   if(vertical){
    LinearLayout rail=new LinearLayout(c);rail.setGravity(Gravity.TOP);rail.addView(system(main));if(expanded){
-    for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))rail.addView(system(stream));
+
     rail.addView(apps);
    }
    HorizontalScrollView scroll=new HorizontalScrollView(c);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-2));addView(scroll,new LayoutParams(-1,-2));
@@ -68,8 +69,8 @@ final class PanelView extends LinearLayout {
    addView(system(main));
    if(expanded){
     LinearLayout contents=Ui.column(c);
-    for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))contents.addView(system(stream));
-    Ui.gap(contents,8);contents.addView(Ui.caption(c,"APPS - INCLUDING PAUSED"));Ui.gap(contents,12);contents.addView(apps);
+
+    contents.addView(apps);
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
      int maxHeight=c.getResources().getDisplayMetrics().heightPixels-Ui.dp(c,360);
@@ -81,8 +82,7 @@ final class PanelView extends LinearLayout {
   if(floating){
    LinearLayout footer=new LinearLayout(c);
    footer.addView(toggle(),new LayoutParams(0,Ui.dp(c,44),1));
-   Button close=action("\u00d7",()->{if(MixerService.instance!=null)MixerService.instance.hide();});
-   close.setContentDescription("Close volume panel");close.setTextSize(22);footer.addView(close,new LayoutParams(0,Ui.dp(c,44),1));addView(footer);
+   addView(footer);
   }
   update();
  }
@@ -133,10 +133,23 @@ final class PanelView extends LinearLayout {
   MixerService service=MixerService.instance;
   List<MixerService.AppRow> rows=service==null||!service.ready?Collections.emptyList():service.rows;
   state.setText(service==null?"Enable the mixer to detect audio apps.":!service.ready?service.status:rows.isEmpty()?"Play media to detect apps.":"Paused and recent apps stay available until the mixer is turned off.");
-  StringBuilder key=new StringBuilder("apps:");
+  int main=PanelOptions.main(c);
+  List<String> candidates=new ArrayList<>();Map<String,MixerService.AppRow> appRows=new HashMap<>();
+  for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))candidates.add("s:"+stream);
+  for(MixerService.AppRow r:rows){String token="a:"+r.packageName;candidates.add(token);appRows.put(token,r);}
+  List<String> order=PanelOrder.ordered(MixerService.prefs(c).getString("panel_order",""),candidates);
+  StringBuilder key=new StringBuilder(String.join(",",order));
   for(MixerService.AppRow r:rows)key.append(r.uid).append(':').append(r.controllable).append(':').append(r.errors).append(':').append(r.retained).append(';');
   if(!signature.equals(key.toString())&&!dragging){
-   signature=key.toString();apps.removeAllViews();appSliders.clear();appValues.clear();for(MixerService.AppRow r:rows)addApp(r);
+   signature=key.toString();apps.removeAllViews();appSliders.clear();appValues.clear();
+   streamSliders.keySet().removeIf(stream->stream!=main);streamValues.keySet().removeIf(stream->stream!=main);
+   for(String token:order){
+    if(token.startsWith("s:"))apps.addView(system(Integer.parseInt(token.substring(2))));
+    else if(appRows.containsKey(token))addApp(appRows.get(token));
+   }
+   for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
+    int n=SystemSound.level(c,e.getKey());e.getValue().progress(n);streamValues.get(e.getKey()).setText(n+" / "+e.getValue().max());
+   }
   }
   if(service!=null&&!dragging)for(MixerService.AppRow r:rows){StyleSlider s=appSliders.get(r.uid);if(s!=null){int n=service.level(r);s.progress(n);appValues.get(r.uid).setText(n==0?"Muted":n+"%");}}
  }
