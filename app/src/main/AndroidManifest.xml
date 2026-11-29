@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Core sideloaded mixer functionality maps arbitrary active audio UIDs to installed apps. A launcher-only query would omit headless audio apps. Store distribution requires separate policy review. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
-    <application android:label="Volume Styles" android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/ic_volume" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
+    <application android:label="Stylish Volume" android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/ic_volume" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
@@ -16,7 +16,7 @@
         <service android:name=".MixerService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled continuous per-app audio mixer and volume panel" />
         </service>
-        <service android:name=".VolumeKeysService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="Volume Styles buttons">
+        <service android:name=".VolumeKeysService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="Stylish Volume buttons">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility"/>
         </service>

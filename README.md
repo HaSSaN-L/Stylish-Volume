@@ -1,4 +1,4 @@
-# Volume Styles - Android prototype
+# Stylish Volume
 
 An original native Android app with ten reference-based panel themes and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
 
@@ -6,12 +6,12 @@ An original native Android app with ten reference-based panel themes and automat
 
 1. Install VolumeStyles-0.2.0-debug.apk on your phone.
 2. Install Shizuku from https://shizuku.rikka.app/download/ and start it using wireless debugging or root. Root users can use Sui instead: https://github.com/RikkaApps/Sui.
-3. Open Volume Styles and select Connect Shizuku / Sui. Approve its access request.
+3. Open Stylish Volume and select Connect Shizuku / Sui. Approve its access request.
 4. Allow the floating panel when prompted by its setup button.
-5. Optionally enable Volume Styles buttons in Android Accessibility settings to open the custom panel with volume keys. For a sideloaded app Android may first require App info > menu > Allow restricted settings.
+5. Optionally enable Stylish Volume buttons in Android Accessibility settings to open the custom panel with volume keys. For a sideloaded app Android may first require App info > menu > Allow restricted settings.
 6. Enable Automatic app mixer once. Start media in another app. Its slider appears automatically, without adding it to a list. Adjust it directly from the floating panel or the live mixer.
 
-Volume Styles supports root through Shizuku's root startup mode or Sui; it does not contain a separate direct-su backend. Non-root Shizuku usually needs restarting after reboot. Reopen Volume Styles after restarting it. The app deliberately does not start itself at boot.
+Stylish Volume supports root through Shizuku's root startup mode or Sui; it does not contain a separate direct-su backend. Non-root Shizuku usually needs restarting after reboot. Reopen Stylish Volume after restarting it. The app deliberately does not start itself at boot.
 
 ## Included
 
@@ -107,3 +107,5 @@ Audio regression tests cover zero-gain visibility/unmute, system-muted started p
 - Physical-phone checks are still required for appearance, accessibility permission lifecycle, vibration hardware, positioning across rotation, and manufacturer-specific controls.
 OxygenOS remains a separate reference-based inspired style. Its native renderer is not reproduced by the open-source hooks; the approximation is documented in THIRD_PARTY_NOTICES.md.
 Two further sourced visual adaptations: Nothing dots (Amply screenshot reference) and HyperOS glass (Blurify visual reference only; its noncommercial renderer is not reused). The glass style is painted; it does not sample/capture background screens.
+## Version 0.5.0
+Rebrand the application, notification, accessibility and setup as Stylish Volume. Package identity, saved preferences and update signer are retained. Build/lint and 26 tests passed.

@@ -40,7 +40,7 @@ public final class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(Ui.light(this) ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(Ui.bg(this)); scroll.setFillViewport(true);
         LinearLayout page = Ui.column(this); int p = Ui.dp(this, 24); page.setPadding(p,Ui.dp(this,48),p,Ui.dp(this,36)); scroll.addView(page);
-        page.addView(Ui.caption(this, "VOLUME STYLES  /  EARLY ACCESS")); Ui.gap(page, 23);
+        page.addView(Ui.caption(this, "STYLISH VOLUME  /  EARLY ACCESS")); Ui.gap(page, 23);
         page.addView(Ui.text(this, "Your sound.\nYour balance.", 40, Ui.text(this))); Ui.gap(page, 14);
         TextView intro = Ui.text(this, "A volume panel that follows what you play.", 16, Ui.muted(this)); intro.setLineSpacing(Ui.dp(this, 3), 1); page.addView(intro); Ui.gap(page, 30);
         LinearLayout toggleCard = Ui.cardView(this);
@@ -125,7 +125,7 @@ public final class MainActivity extends Activity {
         permissionSetup=new PermissionSetupView(this,this::requestAccess);
         page.addView(permissionSetup);Ui.gap(page,24);
         page.addView(Ui.text(this, "App sliders scale each app relative to the system media volume. They do not force apps to play together. Apps sharing an Android UID share one level. Compatibility depends on your Android build.", 12, Ui.muted(this))); Ui.gap(page, 14);
-        page.addView(Ui.text(this, "On non-root devices, Shizuku usually needs restarting after a reboot. Reopen Volume Styles afterwards. No ads, accounts, audio recording, or network permission.", 12, Ui.muted(this)));
+        page.addView(Ui.text(this, "On non-root devices, Shizuku usually needs restarting after a reboot. Reopen Stylish Volume afterwards. No ads, accounts, audio recording, or network permission.", 12, Ui.muted(this)));
         page.addView(Ui.button(this,"Style references",()->{
             TextView text=Ui.text(this,"Android 11 / Android 12 / Android 15:\nhttps://github.com/noel-digital-fan/volume_plus_plus\nMIT license, reference geometry and screenshots.\n\nOne UI community pill reference:\nhttps://github.com/thejaustin/SuperShade\nVisual inspiration only; no code copied.\n\nNothing / Amply: https://github.com/AgentKosticka/Amply ; HyperOS / Blurify: https://github.com/Houssam-2021/Blur (visual reference only; independent rendering, no background capture). OxygenOS reference: https://github.com/DHD2280/Oxygen-Customizer (volume-panel hooks reviewed; no code copied). Horizontal layouts and added controls are adaptations. These are not OEM components.",14,Ui.text(this));
             text.setPadding(24,24,24,24);android.text.util.Linkify.addLinks(text,android.text.util.Linkify.WEB_URLS);text.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
         setContentView(scroll);
         if(!MixerService.prefs(this).getBoolean("setup_seen_v4",false)){
             MixerService.prefs(this).edit().putBoolean("setup_seen_v4",true).apply();
-            main.postDelayed(()->new AlertDialog.Builder(this).setTitle("Set up Volume Styles")
+            main.postDelayed(()->new AlertDialog.Builder(this).setTitle("Set up Stylish Volume")
                 .setMessage("Review audio access, the floating panel and volume buttons. Already granted permissions are skipped. Sound-mode access is optional.")
                 .setPositiveButton("Start setup",(d,w)->permissionSetup.start()).setNegativeButton("Later",null).show(),400);
         }

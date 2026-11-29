@@ -39,7 +39,7 @@ final class SystemSound {
  private static void denied(Context c){
   long now=android.os.SystemClock.elapsedRealtime();
   if(lastDenied==0||now-lastDenied>4000){
-   lastDenied=now;Toast.makeText(c,"Android requires Do Not Disturb access. Enable it in Volume Styles setup.",Toast.LENGTH_LONG).show();
+   lastDenied=now;Toast.makeText(c,"Android requires Do Not Disturb access. Enable it in Stylish Volume setup.",Toast.LENGTH_LONG).show();
   }
  }
 }

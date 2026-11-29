@@ -63,11 +63,11 @@ public final class MixerService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, MixerService.class).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, "mixer").setSmallIcon(R.drawable.ic_volume)
-            .setContentTitle("Volume Styles enabled").setContentText("Detecting media apps automatically")
+            .setContentTitle("Stylish Volume enabled").setContentText("Detecting media apps automatically")
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(4);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(5);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
