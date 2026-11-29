@@ -1,111 +1,90 @@
 # Stylish Volume
 
-An original native Android app with ten reference-based panel themes and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
+A native Android volume panel with automatic per-app mixing, visual style previews and compact controls.
 
-## Install and enable
+Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-1. Install VolumeStyles-0.2.0-debug.apk on your phone.
-2. Install Shizuku from https://shizuku.rikka.app/download/ and start it using wireless debugging or root. Root users can use Sui instead: https://github.com/RikkaApps/Sui.
-3. Open Stylish Volume and select Connect Shizuku / Sui. Approve its access request.
-4. Allow the floating panel when prompted by its setup button.
-5. Optionally enable Stylish Volume buttons in Android Accessibility settings to open the custom panel with volume keys. For a sideloaded app Android may first require App info > menu > Allow restricted settings.
-6. Enable Automatic app mixer once. Start media in another app. Its slider appears automatically, without adding it to a list. Adjust it directly from the floating panel or the live mixer.
+[Latest APK](https://github.com/HaSSaN-L/Stylish-Volume/releases/latest) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Style sources](THIRD_PARTY_NOTICES.md)
 
-Stylish Volume supports root through Shizuku's root startup mode or Sui; it does not contain a separate direct-su backend. Non-root Shizuku usually needs restarting after reboot. Reopen Stylish Volume after restarting it. The app deliberately does not start itself at boot.
+## Features
 
-## Included
+- Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
+- Saved per-app relative volume; muted and paused apps remain recoverable.
+- Compact main slider with bottom expand/collapse and close actions.
+- Expanded media, ring, notification, alarm, system, call and app sliders.
+- Choose the main stream and the stream adjusted by volume keys.
+- Sound, Vibrate and Silent controls with guarded permission handling.
+- Ten visual themes: Midnight, Paper, Aurora, One UI inspired, Android 15, Android 11, Android 12 / Monet, OxygenOS inspired, Nothing dots and HyperOS glass inspired.
+- Wallpaper colors on Android 12+, and fallback palettes on older versions.
+- Horizontal or vertical controls; Compact, Balanced and Large sizes.
+- Left/right placement, vertical position and distance from the edge.
+- Individual extra system-slider switches; the main slider stays available.
+- Optional rate-limited haptics that respect touch-vibration settings.
+- Guided first-launch setup with live, disabled Granted buttons.
 
-- Midnight, Paper, Aurora, One UI inspired, Pixel inspired, Oxygen inspired, and Material You panel styles.
-- Automatic discovery of active media/game players, grouped by Android UID.
-- Native player volume multipliers, without audio capture or a replay pipeline.
-- Saved app levels, resolved by package name on each connection.
-- System media volume slider and per-app relative sliders, 0-100%.
-- Optional volume-key accessibility service with no screen-content retrieval.
-- Persistent foreground notification with a Turn off action.
-- Best-effort reset to a neutral multiplier when disabled. A privileged-service watchdog resets touched players after about ten seconds without a client heartbeat, provided that service remains alive.
-- No app network permission, ads, account, analytics, or audio recording.
+## Installation
 
-## Practical limits
+1. Download the latest Stylish-Volume APK from [Releases](https://github.com/HaSSaN-L/Stylish-Volume/releases).
+2. Install it over an existing version to retain preferences.
+3. Start [Shizuku](https://shizuku.rikka.app/download/) through wireless debugging or root, or use [Sui](https://github.com/RikkaApps/Sui).
+4. Open Stylish Volume and complete audio, overlay and volume-button setup.
+5. Android may require **App info > Allow restricted settings** before enabling accessibility on a sideloaded app.
+6. Optionally grant Do Not Disturb policy access for sound-mode transitions.
+7. Enable the mixer, play media and press a volume key. Expand for app controls.
 
-- This is not guaranteed universal support. It relies on hidden Android APIs that manufacturers and Android updates can change. Android 8–12 is an experimental root-only path; Android 7 and earlier are excluded.
-- A successful native API call cannot prove the audio hardware/player honors it. Unsupported player proxies and API failures are surfaced where detectable; physical listening tests are still required.
-- Detection and reapplication run about every 700 milliseconds. New playback can briefly use its prior level before the saved multiplier is applied. This is not an immediate-start mute guarantee.
-- These are multipliers relative to the shared system media volume. They do not boost above the system volume or override the source app's own gain.
-- This does not force simultaneous playback or bypass Android audio-focus rules. Another app may still pause when a second app starts audio.
-- Apps that share a UID share one slider/level. Work-profile and other Android-user audio is not modified.
-- Calls, alarms, notifications, and accessibility audio are excluded from per-app control. Volume-key handling yields during calls/communication mode.
-- Switching the feature off clears our active attenuation but retains saved preferences. Abruptly killing Shizuku/root processes may prevent cleanup. If needed, restart the source app's playback.
-- Manufacturer battery management can stop the app. The interface shows connection failures and retries while the foreground service remains running.
-- A foreground notification, overlay access, and optional accessibility access are disclosed in setup. Store publication would need separate review of foreground-service, package-visibility, and accessibility policies.
+On non-root devices Shizuku generally needs restarting after reboot. Reopen Stylish Volume afterwards.
+
+## Compatibility
+
+| Item | Support |
+| --- | --- |
+| Minimum Android | Android 8 / API 26 |
+| Non-root independent app volume | Android 13+ through Shizuku |
+| Android 8-12 app mixing | Experimental; root required |
+| Wallpaper colors | Android 12+ |
+| Compile / target SDK | Android 15 / API 35 |
+| Active calls | Normal Android key handling takes priority |
+
+Hidden Android audio APIs can change across manufacturers and Android versions. No universal device compatibility is claimed.
+
+App sliders multiply gain relative to shared media volume. They do not force simultaneous playback or bypass audio focus. Apps sharing a UID share a level. Discovery/reapplication runs about every 700 ms, so saved mute is not an immediate-start silence guarantee.
+
+Some phones link ring and notification volume. The glass theme is painted, without background capture or full refraction. OEM-inspired styles are adaptations with [documented references and limits](THIRD_PARTY_NOTICES.md).
+
+## Privacy and permissions
+
+No internet or audio-recording permission, ads, account or analytics. Settings stay on the phone. Overlay, accessibility, notifications and optional sound-mode access are explained during setup. Shizuku/Sui is needed for privileged app mixing.
 
 ## Build
 
-Open this project in Android Studio with Java 17 and Android SDK 35, or run:
+Use Java 17 and Android SDK 35:
 
-    gradlew.bat assembleDebug lintDebug
+    ./gradlew assembleDebug testDebugUnitTest lintDebug
 
-The project uses Android Gradle Plugin 8.9.2, Gradle 8.11.1, and Shizuku API/provider 13.1.5. No third-party app source was copied. The audio approach is informed by Android's platform sources and the published architecture of VolumeManager.
+Windows:
 
-References:
-- https://github.com/RikkaApps/Shizuku-API
-- https://github.com/yume-chan/VolumeManager#how-does-it-work
-- https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/media/java/android/media/AudioPlaybackConfiguration.java
-- https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/media/java/android/media/PlayerProxy.java
+    .\gradlew.bat assembleDebug testDebugUnitTest lintDebug
 
-## Device acceptance checklist
+The APK is produced under app/build/outputs/apk/debug/.
 
-Not executed here: no connected Android device was available.
+Build tools: Android Gradle Plugin 8.9.2, Gradle 8.11.1, Shizuku API/provider 13.1.5.
 
-- Enable Shizuku using wireless debugging, grant permission, and enable the mixer.
-- Play media; confirm the app appears without manual selection. Stop it; confirm it disappears.
-- Lower its slider; confirm listening volume changes while the system media slider stays unchanged.
-- Where two apps permit simultaneous playback, verify independent gains with both playing.
-- Restart a source app and verify its saved level returns within the polling interval.
-- Test all three styles, floating-panel dismissal, long lists, rotation, large text, and volume keys.
-- Confirm a voice call keeps normal volume handling and excluded audio is not attenuated.
-- Disable the feature and confirm touched players return to a neutral multiplier.
-- Kill only the client app and confirm the living privileged service's watchdog restores gain after about ten seconds.
-- Stop Shizuku; confirm connection loss is visible. Restart it and confirm reconnection.
-- Repeat with root-started Shizuku or Sui, Bluetooth, wired audio, and manufacturer-specific Android builds.
-## Version 0.2.0
+These are debug-signed prototypes. Signing keys, credentials, local SDK paths and build caches are excluded. Production signing and store distribution have not been set up.
 
-Material You is the default. Monet wallpaper colors work on Android 12+, with automatic light/dark colors and an optional wallpaper-color switch. Older Android uses fallback colors.
+## Releases and validation
 
-New original OS-inspired controls: One UI vertical capsules, Pixel thick horizontal tracks, Oxygen slim vertical controls, and Material You large horizontal tracks. These are not manufacturer components.
+| Version | Main change | Recorded checks |
+| --- | --- | --- |
+| [0.1.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.1.0) | Initial automatic mixer and custom panel | Build/lint; user confirmed operation with root-started Shizuku |
+| [0.2.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.2.0) | Material You, mute recovery, held keys | Build/lint and 6 tests |
+| [0.3.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.3.0) | Compact panel, system controls, pause retention | Build/lint and 14 tests |
+| [0.4.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.4.0) | Style references, previews, customization, setup | Build/lint and 26 tests |
+| [0.5.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.5.0) | Stylish Volume branding and compatible update | Build/lint and 26 tests |
 
-Muted STARTED players remain visible. Saved app levels of 0% retain a recovery slider even when no player exists. Raising a saved level applies when playback is available. System media volume 0 retains previously detected apps until the media stream is unmuted.
+Each release includes an APK, SHA-256 checksum, source snapshot and available diagnostics. Recent versions still need physical-phone checks for appearance, permission lifecycle, rotation, haptics and manufacturer behavior.
 
-Holding a volume rocker repeats every 75 ms after a 350 ms initial delay. Native repeat events do not add duplicate changes. Releasing the key or interrupting accessibility cancels repetition.
+## History and credits
 
-Install this APK over version 0.1.0. The signing certificate is checked during packaging. The privileged service version is bumped so the old audio service is replaced.
+No original Git commits existed in the workspace. Saved version archives were imported as one commit per version, with matching annotated tags. Commits and releases were created during publication, without backdating. The historical APKs and source snapshots remain unchanged; older versions retain the Volume Styles name.
 
-Audio regression tests cover zero-gain visibility/unmute, system-muted started players, paused muted recovery, released players, profile isolation, independent levels, and reset. Phone testing of audio, visual layout, Monet, and the physical volume rocker is still required.
-## Version 0.3.0
-
-- Floating panel opens with one main slider. Use + to expand and - to collapse.
-- Horizontal compact width: 280dp; vertical compact width: 96dp. Expanded controls scroll.
-- Slider direction is independent from panel style. Choose Horizontal or Vertical in the app.
-- Choose the main stream: Media, Ring, Notifications, Alarm, System, or Call. The volume rocker follows this choice while the custom panel service is active and the device is not in a call.
-- Expanded panel includes every system stream plus detected app sliders. Some manufacturers link ring and notification streams.
-- Sound mode is at the top: the compact button cycles Sound/Vibrate/Silent; expanded mode has separate buttons.
-- Android may require Do Not Disturb access for silent/ring transitions. Grant this through the optional setup button. Failed changes are explained rather than crashing.
-- Paused players with nonzero gain stay controllable. A session roster retains up to 24 recent apps even when their player disappears. It clears when the mixer service restarts.
-- Existing zero-volume recovery controls and per-app saved levels remain.
-- Install over 0.2.0. Runtime testing on a physical phone remains required.
-## Version 0.4.0
-
-- Horizontal style cards with drawn, non-interactive previews and a selected border.
-- Sourced Android 11, Android 12 and Android 15 slider geometries from Volume++; One UI community pill geometry from SuperShade. See THIRD_PARTY_NOTICES.md and the in-app Style references button. No unofficial APKs or OEM assets are used.
-- Compact, Balanced and Large size presets.
-- Left/right docking, vertical screen percentage, and distance from edge. The outer panel scrolls when needed and is measured/clamped to available screen size.
-- Individual extra system-stream visibility switches. The selected main stream cannot be hidden.
-- Optional Off / Light / Strong haptics, rate-limited and respecting the system touch-vibration setting.
-- Expand/collapse and close actions are together in the bottom footer.
-- Guided first-launch setup. Granted permission buttons are disabled, with actual access rechecked while the app is visible. Revoked access re-enables the relevant button.
-- Permission setup covers notifications, Shizuku/Sui, overlay, accessibility volume buttons, and optional Do Not Disturb policy access. It never silently grants elevated access.
-- Existing per-app levels, paused-app retention, selected main stream, and physical rocker handling are retained.
-- Physical-phone checks are still required for appearance, accessibility permission lifecycle, vibration hardware, positioning across rotation, and manufacturer-specific controls.
-OxygenOS remains a separate reference-based inspired style. Its native renderer is not reproduced by the open-source hooks; the approximation is documented in THIRD_PARTY_NOTICES.md.
-Two further sourced visual adaptations: Nothing dots (Amply screenshot reference) and HyperOS glass (Blurify visual reference only; its noncommercial renderer is not reused). The glass style is painted; it does not sample/capture background screens.
-## Version 0.5.0
-Rebrand the application, notification, accessibility and setup as Stylish Volume. Package identity, saved preferences and update signer are retained. Build/lint and 26 tests passed.
+A separate documentation commit adds this README and changelog. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for reference projects, adaptations and retained notices.

@@ -3,3 +3,8 @@ build/
 app/build/
 local.properties
 *.jks
+*.keystore
+*.apk
+*.zip
+work/
+.env
