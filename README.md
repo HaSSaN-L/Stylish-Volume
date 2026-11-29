@@ -1,10 +1,10 @@
 # Volume Styles - Android prototype
 
-An original native Android app with three volume-panel styles and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
+An original native Android app with seven volume-panel styles and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
 
 ## Install and enable
 
-1. Install VolumeStyles-debug.apk on your phone.
+1. Install VolumeStyles-0.2.0-debug.apk on your phone.
 2. Install Shizuku from https://shizuku.rikka.app/download/ and start it using wireless debugging or root. Root users can use Sui instead: https://github.com/RikkaApps/Sui.
 3. Open Volume Styles and select Connect Shizuku / Sui. Approve its access request.
 4. Allow the floating panel when prompted by its setup button.
@@ -15,7 +15,7 @@ Volume Styles supports root through Shizuku's root startup mode or Sui; it does 
 
 ## Included
 
-- Midnight, Paper, and Aurora panel styles.
+- Midnight, Paper, Aurora, One UI inspired, Pixel inspired, Oxygen inspired, and Material You panel styles.
 - Automatic discovery of active media/game players, grouped by Android UID.
 - Native player volume multipliers, without audio capture or a replay pipeline.
 - Saved app levels, resolved by package name on each connection.
@@ -67,3 +67,16 @@ Not executed here: no connected Android device was available.
 - Kill only the client app and confirm the living privileged service's watchdog restores gain after about ten seconds.
 - Stop Shizuku; confirm connection loss is visible. Restart it and confirm reconnection.
 - Repeat with root-started Shizuku or Sui, Bluetooth, wired audio, and manufacturer-specific Android builds.
+## Version 0.2.0
+
+Material You is the default. Monet wallpaper colors work on Android 12+, with automatic light/dark colors and an optional wallpaper-color switch. Older Android uses fallback colors.
+
+New original OS-inspired controls: One UI vertical capsules, Pixel thick horizontal tracks, Oxygen slim vertical controls, and Material You large horizontal tracks. These are not manufacturer components.
+
+Muted STARTED players remain visible. Saved app levels of 0% retain a recovery slider even when no player exists. Raising a saved level applies when playback is available. System media volume 0 retains previously detected apps until the media stream is unmuted.
+
+Holding a volume rocker repeats every 75 ms after a 350 ms initial delay. Native repeat events do not add duplicate changes. Releasing the key or interrupting accessibility cancels repetition.
+
+Install this APK over version 0.1.0. The signing certificate is checked during packaging. The privileged service version is bumped so the old audio service is replaced.
+
+Audio regression tests cover zero-gain visibility/unmute, system-muted started players, paused muted recovery, released players, profile isolation, independent levels, and reset. Phone testing of audio, visual layout, Monet, and the physical volume rocker is still required.

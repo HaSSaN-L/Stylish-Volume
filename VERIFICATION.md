@@ -1,13 +1,10 @@
-# Build verification
+# Version 0.2.0 verification
 
-- assembleDebug: passed.
-- lintDebug: passed with 0 errors and 7 warnings (private Android API use and English-only UI text formatting).
-- APK signature: verified, APK Signature Scheme v2, one debug signer.
-- Package: app.volumestyles, version 0.1.0.
-- Minimum Android API: 26. Target Android API: 35.
-- APK permissions inspected: no internet or audio-recording permission.
-- APK SHA-256: 35528F129ABC75BE7ACD4E5527F9224A2E7B002B8FED0E5764D02F87BBC8FC6B
-- Runtime, audio, and visual device testing: NOT executed; no Android device was connected.
-- Broad package visibility is required to identify arbitrary active audio apps. Its lint policy diagnostic is suppressed only on that permission, with the reason documented in AndroidManifest.xml. This prototype is for sideloading; store approval has not been assessed.
-
-See README.md for setup, compatibility limits, and the device acceptance checklist. Root is supported through root-started Shizuku or Sui. Android 8–12 support is experimental; hidden audio APIs and manufacturer builds require physical-device verification.
+- assembleDebug, testDebugUnitTest, lintDebug: passed.
+- Six audio-engine regression tests passed.
+- APK signature verified and matches 0.1.0; update installation retains data.
+- SHA-256: B3911FA084DEA685496902E3E4EC57DF671941C3409BE47CAD3B6BE257B1ABE8
+- Material You/Monet, OS-inspired styles, both zero-volume fixes, and held-key repeat implemented.
+- Phone audio, appearance, wallpaper changes, accessibility gestures, and physical rocker testing: pending.
+- User reported version 0.1.0 functional with root-started Shizuku. This does not establish results for 0.2.0.
+- Scoped package-visibility diagnostic suppression remains documented in AndroidManifest.xml.

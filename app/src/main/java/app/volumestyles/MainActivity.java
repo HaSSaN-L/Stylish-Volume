@@ -18,6 +18,7 @@ public final class MainActivity extends Activity {
     private Switch enabled;
     private PanelView mixer;
     private boolean syncing, pendingEnable;
+    private int palette;
     private final Shizuku.OnRequestPermissionResultListener permission = (code, result) -> runOnUiThread(() -> {
         if (result == PackageManager.PERMISSION_GRANTED && pendingEnable) enable();
         else if (result != PackageManager.PERMISSION_GRANTED) toast("Access was not granted. You can try again from setup.");
@@ -30,9 +31,12 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!MixerService.prefs(this).getBoolean("v2_theme",false))
+            MixerService.prefs(this).edit().putBoolean("v2_theme",true).putInt("style",6).putBoolean("monet",true).apply();
+        palette=Ui.palette(this);
         Shizuku.addRequestPermissionResultListener(permission);
         getWindow().setStatusBarColor(Ui.bg(this)); getWindow().setNavigationBarColor(Ui.bg(this));
-        getWindow().getDecorView().setSystemUiVisibility(Ui.style(this) == 1 ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        getWindow().getDecorView().setSystemUiVisibility(Ui.light(this) ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(Ui.bg(this)); scroll.setFillViewport(true);
         LinearLayout page = Ui.column(this); int p = Ui.dp(this, 24); page.setPadding(p,Ui.dp(this,48),p,Ui.dp(this,36)); scroll.addView(page);
         page.addView(Ui.caption(this, "VOLUME STYLES  /  EARLY ACCESS")); Ui.gap(page, 23);
@@ -58,17 +62,35 @@ public final class MainActivity extends Activity {
             update();
         });
         page.addView(Ui.caption(this, "01  /  PANEL STYLE")); Ui.gap(page, 12);
-        LinearLayout choices = new LinearLayout(this);
-        String[] styles = {"Midnight", "Paper", "Aurora"};
-        for (int i = 0; i < styles.length; i++) {
-            final int style = i;
-            Button b = Ui.button(this, (Ui.style(this) == i ? "• " : "") + styles[i], () -> {
-                MixerService.prefs(this).edit().putInt("style", style).apply();
-                if (MixerService.instance != null) MixerService.instance.hide(); recreate();
-            });
-            choices.addView(b, new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1));
-        }
-        page.addView(choices); Ui.gap(page, 18);
+        Spinner styles=new Spinner(this);
+        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,Ui.STYLES){
+            @Override public View getView(int position,View convert,ViewGroup parent){
+                TextView v=(TextView)super.getView(position,convert,parent);v.setTextColor(Ui.text(MainActivity.this));v.setTextSize(17);return v;
+            }
+            @Override public View getDropDownView(int position,View convert,ViewGroup parent){
+                TextView v=(TextView)super.getDropDownView(position,convert,parent);v.setTextColor(Ui.text(MainActivity.this));v.setBackgroundColor(Ui.card(MainActivity.this));v.setPadding(24,24,24,24);return v;
+            }
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        styles.setAdapter(adapter);styles.setSelection(Ui.style(this));styles.setContentDescription("Volume panel style");
+        page.addView(styles,new LinearLayout.LayoutParams(-1,Ui.dp(this,56)));
+        styles.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(AdapterView<?> parent){}
+            public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+                if(position==Ui.style(MainActivity.this))return;
+                MixerService.prefs(MainActivity.this).edit().putInt("style",position).apply();
+                if(MixerService.instance!=null)MixerService.instance.hide();recreate();
+            }
+        });
+        Ui.gap(page,12);
+        Switch monet=new Switch(this);monet.setText("Wallpaper colors (Monet)");monet.setTextColor(Ui.text(this));
+        monet.setChecked(MixerService.prefs(this).getBoolean("monet",true));monet.setEnabled(Build.VERSION.SDK_INT>=31);page.addView(monet);
+        page.addView(Ui.text(this,Build.VERSION.SDK_INT>=31?"Uses your wallpaper palette and follows light or dark mode.":"Wallpaper colors need Android 12+. A Material palette is used here.",13,Ui.muted(this)));
+        monet.setOnCheckedChangeListener((button,value)->{
+            MixerService.prefs(this).edit().putBoolean("monet",value).apply();
+            if(MixerService.instance!=null)MixerService.instance.hide();recreate();
+        });
+        Ui.gap(page,18);
         page.addView(Ui.button(this, "Open floating volume panel", () -> {
             if (!Settings.canDrawOverlays(this)) overlayPermission();
             else if (MixerService.instance == null) toast("Enable the automatic mixer first.");
@@ -136,7 +158,7 @@ public final class MainActivity extends Activity {
         mixer.update();
     }
     private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
-    @Override public void onResume() { super.onResume(); main.post(tick); }
+    @Override public void onResume() { super.onResume(); if(palette!=Ui.palette(this)){recreate();return;} main.post(tick); }
     @Override public void onPause() { main.removeCallbacks(tick); super.onPause(); }
     @Override public void onDestroy() { main.removeCallbacks(tick); Shizuku.removeRequestPermissionResultListener(permission); super.onDestroy(); }
 }

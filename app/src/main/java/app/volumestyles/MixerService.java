@@ -21,6 +21,8 @@ public final class MixerService extends Service {
     public volatile boolean ready;
     private volatile IAudioBridge bridge;
     private boolean binding;
+    public volatile boolean mediaMuted;
+    private final Map<Integer, AppRow> lastDetected = new HashMap<>();
     private final java.util.concurrent.atomic.AtomicBoolean refreshQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private volatile boolean closing;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -64,7 +66,7 @@ public final class MixerService extends Service {
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(1);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(2);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
@@ -125,6 +127,28 @@ public final class MixerService extends Service {
                 catch (PackageManager.NameNotFoundException ignored) { }
                 next.add(new AppRow(uid, name, label, row.getInt("controllable"), row.getInt("players"), row.getInt("errors")));
             }
+            android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
+            mediaMuted = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0;
+            Set<Integer> listed = new HashSet<>();
+            for (AppRow row : next) { listed.add(row.uid); lastDetected.put(row.uid, row); }
+            // Keep known apps available while the phone's media stream is muted.
+            if (mediaMuted) for (AppRow row : lastDetected.values()) {
+                if (listed.add(row.uid)) next.add(new AppRow(row.uid, row.packageName, row.label, 0, 0, 0, true));
+            }
+            // A muted app must always have a recovery control, even if its player
+            // stops or the client process restarts. Preferences only exist for apps
+            // the user previously adjusted; this never lists arbitrary installed apps.
+            for (Map.Entry<String, ?> item : prefs(this).getAll().entrySet()) {
+                if (!item.getKey().startsWith("level:") || !(item.getValue() instanceof Number)
+                    || ((Number) item.getValue()).intValue() != 0) continue;
+                String name = item.getKey().substring(6);
+                try {
+                    android.content.pm.ApplicationInfo info = packages.getApplicationInfo(name, 0);
+                    if (info.uid / 100000 != android.os.Process.myUid() / 100000 || !listed.add(info.uid)) continue;
+                    next.add(new AppRow(info.uid, name, packages.getApplicationLabel(info).toString(), 0, 0, 0, true));
+                } catch (PackageManager.NameNotFoundException ignored) { }
+            }
+            if (!mediaMuted) lastDetected.keySet().retainAll(listed);
             next.sort(Comparator.comparing(r -> r.label.toLowerCase(Locale.ROOT)));
             rows = Collections.unmodifiableList(next);
             ready = true;
@@ -196,7 +220,12 @@ public final class MixerService extends Service {
     public static final class AppRow {
         public final int uid, controllable, players, errors;
         public final String packageName, label;
+        public final boolean retained;
         AppRow(int uid, String packageName, String label, int controllable, int players, int errors) {
+            this(uid, packageName, label, controllable, players, errors, false);
+        }
+        AppRow(int uid, String packageName, String label, int controllable, int players, int errors, boolean retained) {
+            this.retained = retained;
             this.uid = uid; this.packageName = packageName; this.label = label;
             this.controllable = controllable; this.players = players; this.errors = errors;
         }

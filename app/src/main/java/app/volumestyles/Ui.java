@@ -1,41 +1,32 @@
 package app.volumestyles;
-
-import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.Typeface;
+import android.content.*;
+import android.content.res.*;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.view.View;
 import android.widget.*;
-
 final class Ui {
-    static int dp(Context c, float value) { return Math.round(value * c.getResources().getDisplayMetrics().density); }
-    static int style(Context c) { return MixerService.prefs(c).getInt("style", 0); }
-    static int bg(Context c) { return Color.parseColor(style(c) == 1 ? "#F1F1E9" : style(c) == 2 ? "#171329" : "#0D1315"); }
-    static int card(Context c) { return Color.parseColor(style(c) == 1 ? "#FFFFFF" : style(c) == 2 ? "#29213F" : "#1B2528"); }
-    static int text(Context c) { return Color.parseColor(style(c) == 1 ? "#142E28" : "#F4FAF7"); }
-    static int muted(Context c) { return Color.parseColor(style(c) == 1 ? "#526A62" : "#AABDB6"); }
-    static int accent(Context c) { return Color.parseColor(style(c) == 1 ? "#17634E" : style(c) == 2 ? "#D7B9FF" : "#99F6D0"); }
-    static GradientDrawable shape(Context c, int color, int radius) {
-        GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(c, radius)); return d;
-    }
-    static LinearLayout column(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
-    static TextView text(Context c, String value, int size, int color) {
-        TextView v = new TextView(c); v.setText(value); v.setTextSize(size); v.setTextColor(color);
-        v.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL)); v.setIncludeFontPadding(false); return v;
-    }
-    static TextView caption(Context c, String value) {
-        TextView v = text(c, value, 11, muted(c)); v.setLetterSpacing(.15f); v.setTypeface(Typeface.MONOSPACE); return v;
-    }
-    static void gap(LinearLayout parent, int height) {
-        View view = new View(parent.getContext()); parent.addView(view, new LinearLayout.LayoutParams(1, dp(parent.getContext(), height)));
-    }
-    static LinearLayout cardView(Context c) {
-        LinearLayout v = column(c); int p = dp(c, 20); v.setPadding(p,p,p,p); v.setBackground(shape(c, card(c), 24)); return v;
-    }
-    static Button button(Context c, String label, Runnable action) {
-        Button b = new Button(c); b.setText(label); b.setAllCaps(false); b.setTextSize(14);
-        b.setTextColor(text(c)); b.setBackgroundTintList(ColorStateList.valueOf(card(c)));
-        b.setOnClickListener(v -> action.run()); return b;
-    }
+ static final String[] STYLES={"Midnight","Paper","Aurora","One UI inspired","Pixel inspired","Oxygen inspired","Material You"};
+ static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
+ static int style(Context c){return Math.max(0,Math.min(6,MixerService.prefs(c).getInt("style",6)));}
+ static boolean monet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("monet",true);}
+ static boolean light(Context c){if(monet(c)||style(c)==6)return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
+ static int sys(Context c,int l,int d){return c.getColor(light(c)?l:d);}
+ static int bg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);return Color.parseColor(light(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}
+ static int card(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800);return Color.parseColor(light(c)?"#FFFFFF":style(c)==2?"#29213F":"#202729");}
+ static int text(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_900,android.R.color.system_neutral1_50);return Color.parseColor(light(c)?"#17251F":"#F4FAF7");}
+ static int muted(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral2_600,android.R.color.system_neutral2_200);return Color.parseColor(light(c)?"#54665E":"#ADBCB6");}
+ static int accent(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);String[] a={"#99F6D0","#17634E","#D7B9FF","#3779F5","#426947","#FF6168","#AAD59E"};return Color.parseColor(a[style(c)]);}
+ static int track(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_100,android.R.color.system_neutral2_700);return light(c)?Color.rgb(225,232,230):Color.rgb(61,70,73);}
+ static int onAccent(Context c){return Color.luminance(accent(c))>.45?Color.rgb(20,35,28):Color.WHITE;}
+ static boolean vertical(Context c){return style(c)==3||style(c)==5;}
+ static int palette(Context c){return bg(c)^accent(c)^card(c);}
+ static GradientDrawable shape(Context c,int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,r));return d;}
+ static LinearLayout column(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);return l;}
+ static TextView text(Context c,String s,int size,int color){TextView v=new TextView(c);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));v.setIncludeFontPadding(false);return v;}
+ static TextView caption(Context c,String s){TextView v=text(c,s,11,muted(c));v.setLetterSpacing(.12f);return v;}
+ static void gap(LinearLayout l,int h){l.addView(new View(l.getContext()),new LinearLayout.LayoutParams(1,dp(l.getContext(),h)));}
+ static LinearLayout cardView(Context c){LinearLayout l=column(c);int p=dp(c,20);l.setPadding(p,p,p,p);l.setBackground(shape(c,card(c),28));return l;}
+ static Button button(Context c,String s,Runnable action){Button b=new Button(c);b.setText(s);b.setAllCaps(false);b.setTextSize(14);b.setTextColor(text(c));b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(track(c)),shape(c,card(c),24),null));b.setMinHeight(dp(c,48));b.setOnClickListener(v->action.run());return b;}
 }

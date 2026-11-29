@@ -57,7 +57,12 @@ public final class AudioBridge extends IAudioBridge.Stub {
                 int id = (Integer) call(player, "getPlayerInterfaceId");
                 liveIds.add(id);
                 int uid = (Integer) call(player, "getClientUid");
-                if (uid < 10000 || uid / 100000 != levels.optInt("_user", 0) || !(Boolean) call(player, "isActive")) continue;
+                if (uid < 10000 || uid / 100000 != levels.optInt("_user", 0)) continue;
+                // isActive() may turn false solely because gain or media volume is zero.
+                // Read the transport state so muted STARTED players remain controllable.
+                int playbackState = (Integer) call(player, "getPlayerState");
+                double savedGain = levels.optDouble(Integer.toString(uid), 1);
+                if (playbackState != 2 && !(savedGain == 0 && playbackState >= 1 && playbackState <= 4)) continue;
                 AudioAttributes attrs = (AudioAttributes) call(player, "getAudioAttributes");
                 int usage = attrs.getUsage();
                 // Never change alarms, calls, notifications, or accessibility audio.
