@@ -29,6 +29,7 @@ public final class MixerService extends Service {
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private WindowManager windows;
     private PanelView panel;
+    private ScrollView panelWindow;
     private final Runnable hidePanel = this::hide;
     private Shizuku.UserServiceArgs args;
     private final ServiceConnection connection = new ServiceConnection() {
@@ -66,7 +67,7 @@ public final class MixerService extends Service {
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(3);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(4);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
@@ -109,7 +110,7 @@ public final class MixerService extends Service {
             if (!response.optBoolean("ok")) {
                 ready = false; rows = Collections.emptyList(); status = "Audio control unavailable on this device";
                 detail = response.optString("error");
-                main.post(() -> { if (panel != null) panel.update(); });
+                main.post(() -> { if (panel != null) { panel.update(); refreshPanelLayout(); } });
                 return;
             }
             List<AppRow> next = new ArrayList<>();
@@ -152,7 +153,7 @@ public final class MixerService extends Service {
             ready = true;
             status = response.optString("identity") + " connected";
             detail = next.isEmpty() ? "Play media in any app. It will appear automatically." : "Live media apps detected automatically";
-            main.post(() -> { if (panel != null) panel.update(); });
+            main.post(() -> { if (panel != null) { panel.update(); refreshPanelLayout(); } });
         } catch (Exception error) {
             ready = false; rows = Collections.emptyList();
             status = "Audio connection interrupted"; detail = error.toString();
@@ -186,29 +187,48 @@ public final class MixerService extends Service {
         if (!Settings.canDrawOverlays(this)) return;
         if (panel != null) { panel.update(); extend(); return; }
         panel = new PanelView(this, true);
-        WindowManager.LayoutParams layout = new WindowManager.LayoutParams(Math.min(Ui.dp(this, PanelOptions.width(Ui.vertical(this), panel.expanded())), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24)), WindowManager.LayoutParams.WRAP_CONTENT,
+        panelWindow = new ScrollView(this) {
+            @Override public boolean dispatchTouchEvent(MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { hide(); return true; }
+                extend(); return super.dispatchTouchEvent(e);
+            }
+        };
+        panelWindow.setFillViewport(false);
+        panelWindow.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        panelWindow.setVerticalScrollBarEnabled(false);
+        panelWindow.addView(panel, new ScrollView.LayoutParams(-1,-2));
+        WindowManager.LayoutParams layout = new WindowManager.LayoutParams(1,1,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT);
-        layout.gravity = Gravity.TOP | Gravity.END;
-        layout.x = Ui.dp(this, 12); layout.y = Ui.dp(this, 96);
-        try { windows.addView(panel, layout); extend(); }
-        catch (Exception error) { panel = null; Toast.makeText(this, "Allow display over other apps to show the panel", Toast.LENGTH_LONG).show(); }
+        place(layout);
+        try { windows.addView(panelWindow, layout); extend(); }
+        catch (Exception e) { panel = null; panelWindow = null; Toast.makeText(this,"Allow display over other apps to show the panel",Toast.LENGTH_LONG).show(); }
     }
 
-    public void resizePanel() {
-        if (panel == null || panel.getLayoutParams() == null) return;
-        WindowManager.LayoutParams layout = (WindowManager.LayoutParams) panel.getLayoutParams();
-        layout.width = Math.min(Ui.dp(this, PanelOptions.width(Ui.vertical(this), panel.expanded())),
-            getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24));
-        windows.updateViewLayout(panel, layout);
-        extend();
+    private void place(WindowManager.LayoutParams layout) {
+        int screenWidth=getResources().getDisplayMetrics().widthPixels;
+        int screenHeight=getResources().getDisplayMetrics().heightPixels;
+        int gap=Ui.dp(this,PanelOptions.inset(this)),safe=Ui.dp(this,24);
+        layout.width=PanelOptions.fitWidth(Ui.dp(this,PanelOptions.width(this,panel.expanded())),screenWidth,gap);
+        panel.measure(View.MeasureSpec.makeMeasureSpec(layout.width,View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+        layout.height=Math.min(panel.getMeasuredHeight(),Math.max(1,screenHeight-safe*2));
+        layout.gravity=Gravity.TOP | (PanelOptions.left(this)?Gravity.LEFT:Gravity.RIGHT);
+        layout.x=gap;
+        layout.y=PanelOptions.offset(screenHeight,layout.height,PanelOptions.percent(this),safe);
     }
 
+    public void resizePanel() { refreshPanelLayout(); extend(); }
+    private void refreshPanelLayout() {
+        if(panel==null||panelWindow==null||panelWindow.getLayoutParams()==null)return;
+        WindowManager.LayoutParams layout=(WindowManager.LayoutParams)panelWindow.getLayoutParams();
+        place(layout);windows.updateViewLayout(panelWindow,layout);
+    }
     public void extend() { main.removeCallbacks(hidePanel); main.postDelayed(hidePanel, 8000); }
     public void hide() {
         main.removeCallbacks(hidePanel);
-        if (panel != null) { try { windows.removeView(panel); } catch (Exception ignored) { } panel = null; }
+        if (panel != null) { try { windows.removeView(panelWindow); } catch (Exception ignored) { } panel = null; panelWindow = null; }
     }
 
     @Override public void onDestroy() {

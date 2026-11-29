@@ -1,6 +1,6 @@
 # Volume Styles - Android prototype
 
-An original native Android app with seven volume-panel styles and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
+An original native Android app with ten reference-based panel themes and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
 
 ## Install and enable
 
@@ -92,3 +92,18 @@ Audio regression tests cover zero-gain visibility/unmute, system-muted started p
 - Paused players with nonzero gain stay controllable. A session roster retains up to 24 recent apps even when their player disappears. It clears when the mixer service restarts.
 - Existing zero-volume recovery controls and per-app saved levels remain.
 - Install over 0.2.0. Runtime testing on a physical phone remains required.
+## Version 0.4.0
+
+- Horizontal style cards with drawn, non-interactive previews and a selected border.
+- Sourced Android 11, Android 12 and Android 15 slider geometries from Volume++; One UI community pill geometry from SuperShade. See THIRD_PARTY_NOTICES.md and the in-app Style references button. No unofficial APKs or OEM assets are used.
+- Compact, Balanced and Large size presets.
+- Left/right docking, vertical screen percentage, and distance from edge. The outer panel scrolls when needed and is measured/clamped to available screen size.
+- Individual extra system-stream visibility switches. The selected main stream cannot be hidden.
+- Optional Off / Light / Strong haptics, rate-limited and respecting the system touch-vibration setting.
+- Expand/collapse and close actions are together in the bottom footer.
+- Guided first-launch setup. Granted permission buttons are disabled, with actual access rechecked while the app is visible. Revoked access re-enables the relevant button.
+- Permission setup covers notifications, Shizuku/Sui, overlay, accessibility volume buttons, and optional Do Not Disturb policy access. It never silently grants elevated access.
+- Existing per-app levels, paused-app retention, selected main stream, and physical rocker handling are retained.
+- Physical-phone checks are still required for appearance, accessibility permission lifecycle, vibration hardware, positioning across rotation, and manufacturer-specific controls.
+OxygenOS remains a separate reference-based inspired style. Its native renderer is not reproduced by the open-source hooks; the approximation is documented in THIRD_PARTY_NOTICES.md.
+Two further sourced visual adaptations: Nothing dots (Amply screenshot reference) and HyperOS glass (Blurify visual reference only; its noncommercial renderer is not reused). The glass style is painted; it does not sample/capture background screens.

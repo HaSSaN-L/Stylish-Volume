@@ -31,10 +31,11 @@ final class SystemSound {
  }
  static void step(Context c,int key){
   AudioManager a=c.getSystemService(AudioManager.class);
-  try{a.adjustStreamVolume(PanelOptions.main(c),key==android.view.KeyEvent.KEYCODE_VOLUME_UP?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);}
+  int before=a.getStreamVolume(PanelOptions.main(c));
+  try{a.adjustStreamVolume(PanelOptions.main(c),key==android.view.KeyEvent.KEYCODE_VOLUME_UP?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);if(before!=a.getStreamVolume(PanelOptions.main(c)))Haptics.tick(c,false);}
   catch(SecurityException e){denied(c);}
  }
- private static long lastDenied;
+  private static long lastDenied;
  private static void denied(Context c){
   long now=android.os.SystemClock.elapsedRealtime();
   if(lastDenied==0||now-lastDenied>4000){

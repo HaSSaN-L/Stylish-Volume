@@ -17,6 +17,7 @@ public final class MainActivity extends Activity {
     private TextView status, detail, setupState;
     private Switch enabled;
     private PanelView mixer;
+    private PermissionSetupView permissionSetup;
     private boolean syncing, pendingEnable;
     private int palette;
     private final Shizuku.OnRequestPermissionResultListener permission = (code, result) -> runOnUiThread(() -> {
@@ -62,26 +63,7 @@ public final class MainActivity extends Activity {
             update();
         });
         page.addView(Ui.caption(this, "01  /  PANEL STYLE")); Ui.gap(page, 12);
-        Spinner styles=new Spinner(this);
-        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,Ui.STYLES){
-            @Override public View getView(int position,View convert,ViewGroup parent){
-                TextView v=(TextView)super.getView(position,convert,parent);v.setTextColor(Ui.text(MainActivity.this));v.setTextSize(17);return v;
-            }
-            @Override public View getDropDownView(int position,View convert,ViewGroup parent){
-                TextView v=(TextView)super.getDropDownView(position,convert,parent);v.setTextColor(Ui.text(MainActivity.this));v.setBackgroundColor(Ui.card(MainActivity.this));v.setPadding(24,24,24,24);return v;
-            }
-        };
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        styles.setAdapter(adapter);styles.setSelection(Ui.style(this));styles.setContentDescription("Volume panel style");
-        page.addView(styles,new LinearLayout.LayoutParams(-1,Ui.dp(this,56)));
-        styles.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            public void onNothingSelected(AdapterView<?> parent){}
-            public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
-                if(position==Ui.style(MainActivity.this))return;
-                MixerService.prefs(MainActivity.this).edit().putInt("style",position).apply();
-                if(MixerService.instance!=null)MixerService.instance.hide();recreate();
-            }
-        });
+        page.addView(new StylePicker(this,()->{if(MixerService.instance!=null)MixerService.instance.hide();recreate();}));
         Ui.gap(page,12);
         Switch monet=new Switch(this);monet.setText("Wallpaper colors (Monet)");monet.setTextColor(Ui.text(this));
         monet.setChecked(MixerService.prefs(this).getBoolean("monet",true));monet.setEnabled(Build.VERSION.SDK_INT>=31);page.addView(monet);
@@ -124,6 +106,14 @@ public final class MainActivity extends Activity {
         page.addView(mainStream,new LinearLayout.LayoutParams(-1,Ui.dp(this,52)));
         page.addView(Ui.text(this,"The compact panel and volume buttons control this stream. Expand to show all system and app sliders. Some phones link ring and notification levels.",13,Ui.muted(this)));
         Ui.gap(page,16);
+        page.addView(new CustomizationView(this,()->{
+            if(MixerService.instance!=null)MixerService.instance.hide();
+            if(mixer!=null){
+                ViewGroup parent=(ViewGroup)mixer.getParent();int index=parent.indexOfChild(mixer);
+                parent.removeView(mixer);mixer=new PanelView(this,false);parent.addView(mixer,index);
+            }
+        }));
+        Ui.gap(page,18);
         page.addView(Ui.button(this, "Open floating volume panel", () -> {
             if (!Settings.canDrawOverlays(this)) overlayPermission();
             else if (MixerService.instance == null) toast("Enable the automatic mixer first.");
@@ -132,22 +122,22 @@ public final class MainActivity extends Activity {
         page.addView(Ui.caption(this, "02  /  LIVE MIXER")); Ui.gap(page, 12);
         mixer = new PanelView(this, false); page.addView(mixer); Ui.gap(page, 28);
         page.addView(Ui.caption(this, "03  /  ONE-TIME SETUP")); Ui.gap(page, 14);
-        LinearLayout setup = Ui.cardView(this);
-        setup.addView(Ui.text(this, "Connect your audio access", 20, Ui.text(this))); Ui.gap(setup, 10);
-        setup.addView(Ui.text(this, "Android 13+: use Shizuku or root. Android 8–12: experimental root support through root-started Shizuku or Sui. After granting access, one switch starts detection.", 14, Ui.muted(this))); Ui.gap(setup, 14);
-        setupState = Ui.text(this, "", 13, Ui.accent(this)); setup.addView(setupState); Ui.gap(setup, 10);
-        setup.addView(Ui.button(this, "Connect Shizuku / Sui", this::requestAccess));
-        setup.addView(Ui.button(this, "Allow floating panel", this::overlayPermission));
-        setup.addView(Ui.button(this, "Enable volume-button panel", () -> new AlertDialog.Builder(this)
-            .setTitle("Volume-button access")
-            .setMessage("Enable Volume Styles buttons in Accessibility settings. It handles volume keys while the mixer is enabled and does not read screen contents. Calls keep normal volume controls. Android may require Allow restricted settings on this app's info page for a sideloaded app.")
-            .setPositiveButton("Open settings", (d,w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))).setNegativeButton("Later", null).show()));
-        setup.addView(Ui.button(this,"Allow sound / silent mode changes",()->
-            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))));
-        page.addView(setup); Ui.gap(page, 24);
+        permissionSetup=new PermissionSetupView(this,this::requestAccess);
+        page.addView(permissionSetup);Ui.gap(page,24);
         page.addView(Ui.text(this, "App sliders scale each app relative to the system media volume. They do not force apps to play together. Apps sharing an Android UID share one level. Compatibility depends on your Android build.", 12, Ui.muted(this))); Ui.gap(page, 14);
         page.addView(Ui.text(this, "On non-root devices, Shizuku usually needs restarting after a reboot. Reopen Volume Styles afterwards. No ads, accounts, audio recording, or network permission.", 12, Ui.muted(this)));
+        page.addView(Ui.button(this,"Style references",()->{
+            TextView text=Ui.text(this,"Android 11 / Android 12 / Android 15:\nhttps://github.com/noel-digital-fan/volume_plus_plus\nMIT license, reference geometry and screenshots.\n\nOne UI community pill reference:\nhttps://github.com/thejaustin/SuperShade\nVisual inspiration only; no code copied.\n\nNothing / Amply: https://github.com/AgentKosticka/Amply ; HyperOS / Blurify: https://github.com/Houssam-2021/Blur (visual reference only; independent rendering, no background capture). OxygenOS reference: https://github.com/DHD2280/Oxygen-Customizer (volume-panel hooks reviewed; no code copied). Horizontal layouts and added controls are adaptations. These are not OEM components.",14,Ui.text(this));
+            text.setPadding(24,24,24,24);android.text.util.Linkify.addLinks(text,android.text.util.Linkify.WEB_URLS);text.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+            new AlertDialog.Builder(this).setTitle("Open-source style references").setView(text).setPositiveButton("Close",null).show();
+        }));
         setContentView(scroll);
+        if(!MixerService.prefs(this).getBoolean("setup_seen_v4",false)){
+            MixerService.prefs(this).edit().putBoolean("setup_seen_v4",true).apply();
+            main.postDelayed(()->new AlertDialog.Builder(this).setTitle("Set up Volume Styles")
+                .setMessage("Review audio access, the floating panel and volume buttons. Already granted permissions are skipped. Sound-mode access is optional.")
+                .setPositiveButton("Start setup",(d,w)->permissionSetup.start()).setNegativeButton("Later",null).show(),400);
+        }
         if (MixerService.prefs(this).getBoolean("enabled", false) && MixerService.instance == null) startForegroundService(new Intent(this, MixerService.class));
         update();
     }
@@ -176,8 +166,11 @@ public final class MainActivity extends Activity {
         startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
     }
     private void enable() {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 20);
+        if(!Settings.canDrawOverlays(this)){
+            if(permissionSetup!=null)permissionSetup.start();
+            toast("Allow the floating panel to finish setup.");return;
+        }
+
         MixerService.prefs(this).edit().putBoolean("enabled", true).apply();
         startForegroundService(new Intent(this, MixerService.class));
     }
@@ -187,13 +180,15 @@ public final class MainActivity extends Activity {
         MixerService service = MixerService.instance;
         status.setText(service == null ? "Mixer off" : service.status);
         detail.setText(service == null ? "Enable once. Playing apps appear automatically." : service.detail);
-        setupState.setText((hasAccess() ? "✓ Audio access" : "○ Audio access") + "   "
-            + (Settings.canDrawOverlays(this) ? "✓ Overlay" : "○ Overlay") + "   "
-            + (VolumeKeysService.connected ? "✓ Buttons" : "○ Buttons"));
+        if(permissionSetup!=null)permissionSetup.refresh();
         mixer.update();
     }
     private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
-    @Override public void onResume() { super.onResume(); if(palette!=Ui.palette(this)){recreate();return;} main.post(tick); }
+    @Override public void onResume() { super.onResume(); if(palette!=Ui.palette(this)){recreate();return;} main.post(tick); if(permissionSetup!=null)permissionSetup.returned(); }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(permissionSetup!=null)permissionSetup.returned();
+    }
     @Override public void onPause() { main.removeCallbacks(tick); super.onPause(); }
     @Override public void onDestroy() { main.removeCallbacks(tick); Shizuku.removeRequestPermissionResultListener(permission); super.onDestroy(); }
 }

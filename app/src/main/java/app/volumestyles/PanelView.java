@@ -24,13 +24,13 @@ final class PanelView extends LinearLayout {
  boolean expanded(){return expanded;}
  private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
  private Button action(String title,Runnable run){
-  Button b=Ui.button(c,title,()->{run.run();extend();});
+  Button b=Ui.button(c,title,()->{Haptics.tap(c);run.run();extend();});
   b.setTextSize(12);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(Ui.dp(c,4),0,Ui.dp(c,4),0);
   return b;
  }
  private void render(){
   removeAllViews();streamSliders.clear();streamValues.clear();appSliders.clear();appValues.clear();signature="";
-  int p=Ui.dp(c,expanded?16:12);setPadding(p,p,p,p);setBackground(Ui.shape(c,Ui.card(c),28));
+  int p=Ui.dp(c,expanded?12:8);setPadding(p,p,p,p);setBackground(Ui.panelBackground(c));
   int main=PanelOptions.main(c);
   mode=Ui.text(c,"",12,Ui.accent(c));
   if(expanded){
@@ -41,7 +41,7 @@ final class PanelView extends LinearLayout {
    String[] names={"Sound","Vibrate","Silent"};
    int[] values={AudioManager.RINGER_MODE_NORMAL,AudioManager.RINGER_MODE_VIBRATE,AudioManager.RINGER_MODE_SILENT};
    for(int i=0;i<3;i++){final int selected=values[i];Button b=action(names[i],()->{SystemSound.mode(c,selected);update();});b.setContentDescription("Set "+names[i]+" mode");modes.addView(b,new LayoutParams(0,Ui.dp(c,48),1));}
-   if(floating)modes.addView(toggle(),new LayoutParams(Ui.dp(c,44),Ui.dp(c,48)));addView(modes);addView(mode);Ui.gap(this,8);
+   addView(modes);addView(mode);Ui.gap(this,8);
   }else if(!vertical){
    LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
    top.addView(Ui.text(c,PanelOptions.LABELS[PanelOptions.index(c)],14,Ui.text(c)),new LayoutParams(0,-2,1));
@@ -49,7 +49,7 @@ final class PanelView extends LinearLayout {
    compactMode=sound;
    sound.setContentDescription("Sound mode: "+SystemSound.mode(c)+". Tap to cycle Sound, Vibrate and Silent.");
    top.addView(sound,new LayoutParams(Ui.dp(c,72),Ui.dp(c,44)));
-   top.addView(toggle(),new LayoutParams(Ui.dp(c,44),Ui.dp(c,44)));addView(top);
+   addView(top);
   }else{
    Button sound=action(SystemSound.mode(c),()->{SystemSound.cycle(c);render();});
    compactMode=sound;
@@ -59,29 +59,35 @@ final class PanelView extends LinearLayout {
   apps=Ui.column(c);apps.setOrientation(vertical?HORIZONTAL:VERTICAL);
   if(vertical){
    LinearLayout rail=new LinearLayout(c);rail.setGravity(Gravity.TOP);rail.addView(system(main));if(expanded){
-    for(int stream:PanelOptions.STREAMS)if(stream!=main)rail.addView(system(stream));
+    for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))rail.addView(system(stream));
     rail.addView(apps);
    }
    HorizontalScrollView scroll=new HorizontalScrollView(c);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-2));addView(scroll,new LayoutParams(-1,-2));
-   if(!expanded)addView(toggle(),new LayoutParams(-1,Ui.dp(c,44)));
+   
   }else{
    addView(system(main));
    if(expanded){
     LinearLayout contents=Ui.column(c);
-    for(int stream:PanelOptions.STREAMS)if(stream!=main)contents.addView(system(stream));
+    for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))contents.addView(system(stream));
     Ui.gap(contents,8);contents.addView(Ui.caption(c,"APPS - INCLUDING PAUSED"));Ui.gap(contents,12);contents.addView(apps);
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
      int maxHeight=c.getResources().getDisplayMetrics().heightPixels-Ui.dp(c,360);
-     addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,220),Math.max(Ui.dp(c,100),maxHeight))));
+     addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,100),maxHeight))));
     }else addView(contents);
    }
   }
   state=Ui.text(c,"",12,Ui.muted(c));if(expanded){Ui.gap(this,6);addView(state);}
+  if(floating){
+   LinearLayout footer=new LinearLayout(c);
+   footer.addView(toggle(),new LayoutParams(0,Ui.dp(c,44),1));
+   Button close=action("\u00d7",()->{if(MixerService.instance!=null)MixerService.instance.hide();});
+   close.setContentDescription("Close volume panel");close.setTextSize(22);footer.addView(close,new LayoutParams(0,Ui.dp(c,44),1));addView(footer);
+  }
   update();
  }
  private Button toggle(){
-  Button b=action(expanded?"-":"+",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();});
+  Button b=action(expanded?"\u2303":"\u22ef",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();});
   b.setTextSize(22);b.setContentDescription(expanded?"Collapse volume panel":"Expand volume panel");return b;
  }
  private LinearLayout system(int stream){
@@ -100,10 +106,10 @@ final class PanelView extends LinearLayout {
   LinearLayout item=Ui.column(c);
   if(vertical){
    item.setGravity(Gravity.CENTER_HORIZONTAL);
-   LayoutParams lp=new LayoutParams(Ui.dp(c,expanded?80:72),-2);if(expanded)lp.setMarginEnd(Ui.dp(c,6));item.setLayoutParams(lp);
+   LayoutParams lp=new LayoutParams(Ui.dp(c,expanded?72:88),-2);if(expanded)lp.setMarginEnd(Ui.dp(c,6));item.setLayoutParams(lp);
    TextView title=Ui.text(c,name,12,Ui.text(c));title.setGravity(Gravity.CENTER);title.setMaxLines(2);
-   item.addView(title,new LayoutParams(-1,Ui.dp(c,32)));
-   int height=expanded?160:140;
+   item.addView(title,new LayoutParams(-1,Ui.dp(c,26)));
+   int height=PanelOptions.length(c);
    item.addView(slider,new LayoutParams(Ui.dp(c,64),Ui.dp(c,height)));
    if(icon!=null)item.addView(icon,new LayoutParams(Ui.dp(c,22),Ui.dp(c,22)));
    value.setGravity(Gravity.CENTER);item.addView(value);
@@ -111,7 +117,7 @@ final class PanelView extends LinearLayout {
    LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
    if(icon!=null){LayoutParams ip=new LayoutParams(Ui.dp(c,24),Ui.dp(c,24));ip.setMarginEnd(Ui.dp(c,10));row.addView(icon,ip);}
    TextView title=Ui.text(c,name,14,Ui.text(c));title.setMaxLines(2);row.addView(title,new LayoutParams(0,-2,1));row.addView(value);item.addView(row);
-   item.addView(slider,new LayoutParams(-1,Ui.dp(c,52)));if(expanded)Ui.gap(item,6);
+   item.addView(slider,new LayoutParams(-1,Ui.dp(c,48)));if(expanded)Ui.gap(item,6);
   }
   return item;
  }
