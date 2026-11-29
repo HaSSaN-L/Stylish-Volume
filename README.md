@@ -1,0 +1,69 @@
+# Volume Styles - Android prototype
+
+An original native Android app with three volume-panel styles and automatic per-app media volume through Shizuku / Sui. Minimum Android version: 8 (API 26). Android 13+ supports Shizuku/root; Android 8–12 requires root and is experimental. This is a sideloadable prototype, not a store release.
+
+## Install and enable
+
+1. Install VolumeStyles-debug.apk on your phone.
+2. Install Shizuku from https://shizuku.rikka.app/download/ and start it using wireless debugging or root. Root users can use Sui instead: https://github.com/RikkaApps/Sui.
+3. Open Volume Styles and select Connect Shizuku / Sui. Approve its access request.
+4. Allow the floating panel when prompted by its setup button.
+5. Optionally enable Volume Styles buttons in Android Accessibility settings to open the custom panel with volume keys. For a sideloaded app Android may first require App info > menu > Allow restricted settings.
+6. Enable Automatic app mixer once. Start media in another app. Its slider appears automatically, without adding it to a list. Adjust it directly from the floating panel or the live mixer.
+
+Volume Styles supports root through Shizuku's root startup mode or Sui; it does not contain a separate direct-su backend. Non-root Shizuku usually needs restarting after reboot. Reopen Volume Styles after restarting it. The app deliberately does not start itself at boot.
+
+## Included
+
+- Midnight, Paper, and Aurora panel styles.
+- Automatic discovery of active media/game players, grouped by Android UID.
+- Native player volume multipliers, without audio capture or a replay pipeline.
+- Saved app levels, resolved by package name on each connection.
+- System media volume slider and per-app relative sliders, 0-100%.
+- Optional volume-key accessibility service with no screen-content retrieval.
+- Persistent foreground notification with a Turn off action.
+- Best-effort reset to a neutral multiplier when disabled. A privileged-service watchdog resets touched players after about ten seconds without a client heartbeat, provided that service remains alive.
+- No app network permission, ads, account, analytics, or audio recording.
+
+## Practical limits
+
+- This is not guaranteed universal support. It relies on hidden Android APIs that manufacturers and Android updates can change. Android 8–12 is an experimental root-only path; Android 7 and earlier are excluded.
+- A successful native API call cannot prove the audio hardware/player honors it. Unsupported player proxies and API failures are surfaced where detectable; physical listening tests are still required.
+- Detection and reapplication run about every 700 milliseconds. New playback can briefly use its prior level before the saved multiplier is applied. This is not an immediate-start mute guarantee.
+- These are multipliers relative to the shared system media volume. They do not boost above the system volume or override the source app's own gain.
+- This does not force simultaneous playback or bypass Android audio-focus rules. Another app may still pause when a second app starts audio.
+- Apps that share a UID share one slider/level. Work-profile and other Android-user audio is not modified.
+- Calls, alarms, notifications, and accessibility audio are excluded from per-app control. Volume-key handling yields during calls/communication mode.
+- Switching the feature off clears our active attenuation but retains saved preferences. Abruptly killing Shizuku/root processes may prevent cleanup. If needed, restart the source app's playback.
+- Manufacturer battery management can stop the app. The interface shows connection failures and retries while the foreground service remains running.
+- A foreground notification, overlay access, and optional accessibility access are disclosed in setup. Store publication would need separate review of foreground-service, package-visibility, and accessibility policies.
+
+## Build
+
+Open this project in Android Studio with Java 17 and Android SDK 35, or run:
+
+    gradlew.bat assembleDebug lintDebug
+
+The project uses Android Gradle Plugin 8.9.2, Gradle 8.11.1, and Shizuku API/provider 13.1.5. No third-party app source was copied. The audio approach is informed by Android's platform sources and the published architecture of VolumeManager.
+
+References:
+- https://github.com/RikkaApps/Shizuku-API
+- https://github.com/yume-chan/VolumeManager#how-does-it-work
+- https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/media/java/android/media/AudioPlaybackConfiguration.java
+- https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/media/java/android/media/PlayerProxy.java
+
+## Device acceptance checklist
+
+Not executed here: no connected Android device was available.
+
+- Enable Shizuku using wireless debugging, grant permission, and enable the mixer.
+- Play media; confirm the app appears without manual selection. Stop it; confirm it disappears.
+- Lower its slider; confirm listening volume changes while the system media slider stays unchanged.
+- Where two apps permit simultaneous playback, verify independent gains with both playing.
+- Restart a source app and verify its saved level returns within the polling interval.
+- Test all three styles, floating-panel dismissal, long lists, rotation, large text, and volume keys.
+- Confirm a voice call keeps normal volume handling and excluded audio is not attenuated.
+- Disable the feature and confirm touched players return to a neutral multiplier.
+- Kill only the client app and confirm the living privileged service's watchdog restores gain after about ten seconds.
+- Stop Shizuku; confirm connection loss is visible. Restart it and confirm reconnection.
+- Repeat with root-started Shizuku or Sui, Bluetooth, wired audio, and manufacturer-specific Android builds.

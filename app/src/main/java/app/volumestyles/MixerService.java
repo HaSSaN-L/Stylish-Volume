@@ -1,0 +1,204 @@
+package app.volumestyles;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.PixelFormat;
+import android.os.*;
+import android.provider.Settings;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.json.*;
+import rikka.shizuku.Shizuku;
+
+public final class MixerService extends Service {
+    public static volatile MixerService instance;
+    public volatile List<AppRow> rows = Collections.emptyList();
+    public volatile String status = "Connecting to Shizuku / Sui...";
+    public volatile String detail = "";
+    public volatile boolean ready;
+    private volatile IAudioBridge bridge;
+    private boolean binding;
+    private final java.util.concurrent.atomic.AtomicBoolean refreshQueued = new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean closing;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
+    private WindowManager windows;
+    private PanelView panel;
+    private final Runnable hidePanel = this::hide;
+    private Shizuku.UserServiceArgs args;
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            if (closing) return;
+            bridge = IAudioBridge.Stub.asInterface(binder);
+            binding = false;
+        }
+        @Override public void onServiceDisconnected(ComponentName name) {
+            bridge = null; binding = false; ready = false;
+            rows = Collections.emptyList();
+            status = "Connection lost - waiting for Shizuku / Sui";
+        }
+    };
+    private final Shizuku.OnBinderReceivedListener received = () -> main.post(this::bind);
+    private final Shizuku.OnBinderDeadListener dead = () -> main.post(() -> {
+        bridge = null; binding = false; ready = false; rows = Collections.emptyList();
+        status = "Start Shizuku or Sui to reconnect";
+    });
+
+    public static android.content.SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("volume_styles", MODE_PRIVATE);
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        instance = this;
+        windows = (WindowManager) getSystemService(WINDOW_SERVICE);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel("mixer", "Automatic app mixer", NotificationManager.IMPORTANCE_LOW));
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, MixerService.class).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE);
+        Notification notification = new Notification.Builder(this, "mixer").setSmallIcon(R.drawable.ic_volume)
+            .setContentTitle("Volume Styles enabled").setContentText("Detecting media apps automatically")
+            .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
+        startForeground(1, notification);
+        args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(1);
+        Shizuku.addBinderReceivedListenerSticky(received);
+        Shizuku.addBinderDeadListener(dead);
+        worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
+    }
+
+    private void bind() {
+        if (closing || binding || bridge != null) return;
+        if (!Shizuku.pingBinder()) { status = "Start Shizuku or Sui, then grant access"; return; }
+        try {
+            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                status = "Shizuku permission required"; return;
+            }
+            binding = true;
+            status = "Connecting audio service...";
+            Shizuku.bindUserService(args, connection);
+        } catch (Exception error) {
+            binding = false;
+            status = "Could not connect";
+            detail = error.toString();
+        }
+    }
+
+    private void refresh() {
+        if (closing) return;
+        IAudioBridge remote = bridge;
+        if (remote == null) { main.post(this::bind); return; }
+        try {
+            JSONObject levels = new JSONObject().put("_user", android.os.Process.myUid() / 100000);
+            PackageManager packages = getPackageManager();
+            // Store preferences by package, resolving fresh UIDs after app updates/reinstalls.
+            for (Map.Entry<String, ?> item : prefs(this).getAll().entrySet()) {
+                if (!item.getKey().startsWith("level:")) continue;
+                String name = item.getKey().substring(6);
+                try {
+                    int uid = packages.getApplicationInfo(name, 0).uid;
+                    levels.put(Integer.toString(uid), ((Number) item.getValue()).floatValue() / 100f);
+                } catch (PackageManager.NameNotFoundException ignored) { }
+            }
+            JSONObject response = new JSONObject(remote.snapshot(levels.toString()));
+            if (!response.optBoolean("ok")) {
+                ready = false; rows = Collections.emptyList(); status = "Audio control unavailable on this device";
+                detail = response.optString("error");
+                main.post(() -> { if (panel != null) panel.update(); });
+                return;
+            }
+            List<AppRow> next = new ArrayList<>();
+            JSONArray active = response.getJSONArray("apps");
+            for (int i = 0; i < active.length(); i++) {
+                JSONObject row = active.getJSONObject(i);
+                int uid = row.getInt("uid");
+                // Only display apps in our Android user profile.
+                if (uid / 100000 != android.os.Process.myUid() / 100000) continue;
+                String[] names = packages.getPackagesForUid(uid);
+                String name = names == null || names.length == 0 ? null : names[0];
+                if (name == null) continue;
+                String label = name;
+                try { label = packages.getApplicationLabel(packages.getApplicationInfo(name, 0)).toString(); }
+                catch (PackageManager.NameNotFoundException ignored) { }
+                next.add(new AppRow(uid, name, label, row.getInt("controllable"), row.getInt("players"), row.getInt("errors")));
+            }
+            next.sort(Comparator.comparing(r -> r.label.toLowerCase(Locale.ROOT)));
+            rows = Collections.unmodifiableList(next);
+            ready = true;
+            status = response.optString("identity") + " connected";
+            detail = next.isEmpty() ? "Play media in any app. It will appear automatically." : "Live media apps detected automatically";
+            main.post(() -> { if (panel != null) panel.update(); });
+        } catch (Exception error) {
+            ready = false; rows = Collections.emptyList();
+            status = "Audio connection interrupted"; detail = error.toString();
+            bridge = null; main.post(() -> { binding = false; bind(); });
+        }
+    }
+
+    public void setLevel(AppRow row, int level) {
+        // Android assigns shared UIDs to some packages; they must share a gain.
+        String[] names = getPackageManager().getPackagesForUid(row.uid);
+        android.content.SharedPreferences.Editor edit = prefs(this).edit();
+        if (names != null) for (String name : names) edit.putInt("level:" + name, level);
+        edit.apply();
+        if (refreshQueued.compareAndSet(false, true)) {
+            try { worker.execute(() -> { try { refresh(); } finally { refreshQueued.set(false); } }); }
+            catch (RejectedExecutionException ignored) { refreshQueued.set(false); }
+        }
+    }
+
+    public int level(AppRow row) { return prefs(this).getInt("level:" + row.packageName, 100); }
+
+    @Override public int onStartCommand(Intent intent, int flags, int id) {
+        if (intent != null && "STOP".equals(intent.getAction())) {
+            prefs(this).edit().putBoolean("enabled", false).apply();
+            stopSelf();
+        } else if (intent != null && "SHOW".equals(intent.getAction())) show();
+        return START_NOT_STICKY;
+    }
+
+    public void show() {
+        if (!Settings.canDrawOverlays(this)) return;
+        if (panel != null) { panel.update(); extend(); return; }
+        panel = new PanelView(this, true);
+        WindowManager.LayoutParams layout = new WindowManager.LayoutParams(Math.min(Ui.dp(this, 320), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24)), WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT);
+        layout.gravity = Gravity.TOP | Gravity.END;
+        layout.x = Ui.dp(this, 12); layout.y = Ui.dp(this, 96);
+        try { windows.addView(panel, layout); extend(); }
+        catch (Exception error) { panel = null; Toast.makeText(this, "Allow display over other apps to show the panel", Toast.LENGTH_LONG).show(); }
+    }
+
+    public void extend() { main.removeCallbacks(hidePanel); main.postDelayed(hidePanel, 8000); }
+    public void hide() {
+        main.removeCallbacks(hidePanel);
+        if (panel != null) { try { windows.removeView(panel); } catch (Exception ignored) { } panel = null; }
+    }
+
+    @Override public void onDestroy() {
+        closing = true; instance = null; ready = false;
+        main.removeCallbacksAndMessages(null); hide();
+        Shizuku.removeBinderReceivedListener(received); Shizuku.removeBinderDeadListener(dead);
+        worker.execute(() -> {
+            try { if (bridge != null) bridge.restore(); } catch (Exception ignored) { }
+            try { Shizuku.unbindUserService(args, connection, true); } catch (Exception ignored) { }
+        });
+        worker.shutdown();
+        super.onDestroy();
+    }
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    public static final class AppRow {
+        public final int uid, controllable, players, errors;
+        public final String packageName, label;
+        AppRow(int uid, String packageName, String label, int controllable, int players, int errors) {
+            this.uid = uid; this.packageName = packageName; this.label = label;
+            this.controllable = controllable; this.players = players; this.errors = errors;
+        }
+    }
+}
