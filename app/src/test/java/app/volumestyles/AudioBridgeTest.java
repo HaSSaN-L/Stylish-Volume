@@ -39,4 +39,7 @@ public class AudioBridgeTest {
   assertEquals(2,snapshot("{\"10001\":0,\"10002\":0.7}").length());assertEquals(0,a.proxy.gain,0);assertEquals(.7f,b.proxy.gain,.001f);
   bridge.restore();assertEquals(1,a.proxy.gain,0);assertEquals(1,b.proxy.gain,0);
  }
-}
+ @Test public void pausedPlayerWithNonzeroGainStaysControllable()throws Exception{
+  FakePlayer p=new FakePlayer();p.state=3;audio.players.add(p);
+  assertFalse(p.isActive());assertEquals(1,snapshot("{\"10001\":0.6}").length());assertEquals(.6f,p.proxy.gain,.001f);
+ }}

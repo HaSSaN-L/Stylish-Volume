@@ -5,79 +5,147 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 final class PanelView extends LinearLayout {
- private final Context c; private final boolean floating,vertical;
- private final LinearLayout apps;private final TextView state,masterValue;
- private final StyleSlider master;
- private final Map<Integer,StyleSlider> sliders=new HashMap<>();
- private final Map<Integer,TextView> values=new HashMap<>();
- private String signature="";private boolean dragging;private final AudioManager audio;
+ private final Context c;
+ private final boolean floating,vertical;
+ private boolean expanded,dragging;
+ private LinearLayout apps;
+ private TextView state,mode;
+ private Button compactMode;
+ private final Map<Integer,StyleSlider> streamSliders=new HashMap<>();
+ private final Map<Integer,TextView> streamValues=new HashMap<>();
+ private final Map<Integer,StyleSlider> appSliders=new HashMap<>();
+ private final Map<Integer,TextView> appValues=new HashMap<>();
+ private String signature="";
  public PanelView(Context c){this(c,false);}
  PanelView(Context c,boolean floating){
-  super(c);this.c=c;this.floating=floating;vertical=Ui.vertical(c);audio=c.getSystemService(AudioManager.class);
-  setOrientation(VERTICAL);int p=Ui.dp(c,20);setPadding(p,p,p,p);setBackground(Ui.shape(c,Ui.card(c),Ui.style(c)==6?32:28));setElevation(Ui.dp(c,floating?14:0));
-  LinearLayout header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);
-  header.addView(Ui.text(c,floating?"Volume":"Sound mixer",23,Ui.text(c)),new LayoutParams(0,-2,1));
-  TextView end=Ui.text(c,floating?"Close":"LIVE",12,Ui.accent(c));
-  if(floating){end.setPadding(12,16,12,16);end.setOnClickListener(v->{if(MixerService.instance!=null)MixerService.instance.hide();});}
-  header.addView(end);addView(header);Ui.gap(this,8);addView(Ui.caption(c,Ui.STYLES[Ui.style(c)].toUpperCase(Locale.ROOT)));Ui.gap(this,18);
-  state=Ui.text(c,"",13,Ui.muted(c));addView(state);Ui.gap(this,14);
-  masterValue=Ui.text(c,"",13,Ui.accent(c));master=new StyleSlider(c,vertical);master.max(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));master.setContentDescription("System media volume");
-  master.listener(new StyleSlider.Listener(){
-   public void changed(int n,boolean user){masterValue.setText(n+" / "+master.max());if(user){audio.setStreamVolume(AudioManager.STREAM_MUSIC,n,0);extend();}}
+  super(c);this.c=c;this.floating=floating;this.vertical=Ui.vertical(c);expanded=!floating;
+  setOrientation(VERTICAL);setElevation(Ui.dp(c,floating?14:0));render();
+ }
+ boolean expanded(){return expanded;}
+ private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
+ private Button action(String title,Runnable run){
+  Button b=Ui.button(c,title,()->{run.run();extend();});
+  b.setTextSize(12);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(Ui.dp(c,4),0,Ui.dp(c,4),0);
+  return b;
+ }
+ private void render(){
+  removeAllViews();streamSliders.clear();streamValues.clear();appSliders.clear();appValues.clear();signature="";
+  int p=Ui.dp(c,expanded?16:12);setPadding(p,p,p,p);setBackground(Ui.shape(c,Ui.card(c),28));
+  int main=PanelOptions.main(c);
+  mode=Ui.text(c,"",12,Ui.accent(c));
+  if(expanded){
+   LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
+   top.addView(Ui.text(c,floating?"Volume":"Sound mixer",20,Ui.text(c)),new LayoutParams(0,-2,1));
+   if(!floating)addView(top);
+   LinearLayout modes=new LinearLayout(c);
+   String[] names={"Sound","Vibrate","Silent"};
+   int[] values={AudioManager.RINGER_MODE_NORMAL,AudioManager.RINGER_MODE_VIBRATE,AudioManager.RINGER_MODE_SILENT};
+   for(int i=0;i<3;i++){final int selected=values[i];Button b=action(names[i],()->{SystemSound.mode(c,selected);update();});b.setContentDescription("Set "+names[i]+" mode");modes.addView(b,new LayoutParams(0,Ui.dp(c,48),1));}
+   if(floating)modes.addView(toggle(),new LayoutParams(Ui.dp(c,44),Ui.dp(c,48)));addView(modes);addView(mode);Ui.gap(this,8);
+  }else if(!vertical){
+   LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
+   top.addView(Ui.text(c,PanelOptions.LABELS[PanelOptions.index(c)],14,Ui.text(c)),new LayoutParams(0,-2,1));
+   Button sound=action(SystemSound.mode(c),()->{SystemSound.cycle(c);render();});
+   compactMode=sound;
+   sound.setContentDescription("Sound mode: "+SystemSound.mode(c)+". Tap to cycle Sound, Vibrate and Silent.");
+   top.addView(sound,new LayoutParams(Ui.dp(c,72),Ui.dp(c,44)));
+   top.addView(toggle(),new LayoutParams(Ui.dp(c,44),Ui.dp(c,44)));addView(top);
+  }else{
+   Button sound=action(SystemSound.mode(c),()->{SystemSound.cycle(c);render();});
+   compactMode=sound;
+   sound.setContentDescription("Sound mode: "+SystemSound.mode(c)+". Tap to cycle.");
+   addView(sound,new LayoutParams(-1,Ui.dp(c,44)));
+  }
+  apps=Ui.column(c);apps.setOrientation(vertical?HORIZONTAL:VERTICAL);
+  if(vertical){
+   LinearLayout rail=new LinearLayout(c);rail.setGravity(Gravity.TOP);rail.addView(system(main));if(expanded){
+    for(int stream:PanelOptions.STREAMS)if(stream!=main)rail.addView(system(stream));
+    rail.addView(apps);
+   }
+   HorizontalScrollView scroll=new HorizontalScrollView(c);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-2));addView(scroll,new LayoutParams(-1,-2));
+   if(!expanded)addView(toggle(),new LayoutParams(-1,Ui.dp(c,44)));
+  }else{
+   addView(system(main));
+   if(expanded){
+    LinearLayout contents=Ui.column(c);
+    for(int stream:PanelOptions.STREAMS)if(stream!=main)contents.addView(system(stream));
+    Ui.gap(contents,8);contents.addView(Ui.caption(c,"APPS - INCLUDING PAUSED"));Ui.gap(contents,12);contents.addView(apps);
+    if(floating){
+     ScrollView scroll=new ScrollView(c);scroll.addView(contents);
+     int maxHeight=c.getResources().getDisplayMetrics().heightPixels-Ui.dp(c,360);
+     addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,220),Math.max(Ui.dp(c,100),maxHeight))));
+    }else addView(contents);
+   }
+  }
+  state=Ui.text(c,"",12,Ui.muted(c));if(expanded){Ui.gap(this,6);addView(state);}
+  update();
+ }
+ private Button toggle(){
+  Button b=action(expanded?"-":"+",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();});
+  b.setTextSize(22);b.setContentDescription(expanded?"Collapse volume panel":"Expand volume panel");return b;
+ }
+ private LinearLayout system(int stream){
+  AudioManager audio=c.getSystemService(AudioManager.class);
+  StyleSlider slider=new StyleSlider(c,vertical);slider.max(audio.getStreamMaxVolume(stream));slider.setEnabled(!audio.isVolumeFixed());
+  String name="Media";for(int i=0;i<PanelOptions.STREAMS.length;i++)if(PanelOptions.STREAMS[i]==stream)name=PanelOptions.LABELS[i];
+  slider.setContentDescription(name+" volume");TextView value=Ui.text(c,"",12,Ui.accent(c));
+  streamSliders.put(stream,slider);streamValues.put(stream,value);
+  slider.listener(new StyleSlider.Listener(){
+   public void changed(int n,boolean user){value.setText(n+" / "+slider.max());if(user){SystemSound.set(c,stream,n);extend();}}
    public void tracking(boolean active){dragging=active;extend();}
   });
-  apps=new LinearLayout(c);apps.setOrientation(vertical?HORIZONTAL:VERTICAL);
-  if(vertical){HorizontalScrollView scroll=new HorizontalScrollView(c);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(apps,new HorizontalScrollView.LayoutParams(-2,-2));addView(scroll,new LayoutParams(-1,-2));}
-  else{
-   LinearLayout label=new LinearLayout(c);label.addView(Ui.text(c,"Media",15,Ui.text(c)),new LayoutParams(0,-2,1));label.addView(masterValue);addView(label);
-   addView(master,new LayoutParams(-1,Ui.dp(c,60)));Ui.gap(this,12);addView(Ui.caption(c,"AUDIO APPS"));Ui.gap(this,12);
-   if(floating){ScrollView scroll=new ScrollView(c);scroll.addView(apps);int available=c.getResources().getDisplayMetrics().heightPixels-Ui.dp(c,370);addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,270),Math.max(Ui.dp(c,80),available))));}else addView(apps);
-  }update();
+  return control(name,slider,value,null);
  }
- private LinearLayout column(String name,TextView value,View icon,StyleSlider slider){
-  LinearLayout col=Ui.column(c);col.setGravity(Gravity.CENTER_HORIZONTAL);
-  LayoutParams lp=new LayoutParams(Ui.dp(c,82),-2);lp.setMarginEnd(Ui.dp(c,8));col.setLayoutParams(lp);
-  TextView title=Ui.text(c,name,12,Ui.text(c));title.setGravity(Gravity.CENTER);title.setMaxLines(2);col.addView(title,new LayoutParams(-1,Ui.dp(c,36)));
-  col.addView(slider,new LayoutParams(Ui.dp(c,64),Ui.dp(c,190)));
-  if(icon!=null){col.addView(icon,new LayoutParams(Ui.dp(c,26),Ui.dp(c,26)));Ui.gap(col,6);}
-  value.setGravity(Gravity.CENTER);col.addView(value);return col;
+ private LinearLayout control(String name,StyleSlider slider,TextView value,View icon){
+  LinearLayout item=Ui.column(c);
+  if(vertical){
+   item.setGravity(Gravity.CENTER_HORIZONTAL);
+   LayoutParams lp=new LayoutParams(Ui.dp(c,expanded?80:72),-2);if(expanded)lp.setMarginEnd(Ui.dp(c,6));item.setLayoutParams(lp);
+   TextView title=Ui.text(c,name,12,Ui.text(c));title.setGravity(Gravity.CENTER);title.setMaxLines(2);
+   item.addView(title,new LayoutParams(-1,Ui.dp(c,32)));
+   int height=expanded?160:140;
+   item.addView(slider,new LayoutParams(Ui.dp(c,64),Ui.dp(c,height)));
+   if(icon!=null)item.addView(icon,new LayoutParams(Ui.dp(c,22),Ui.dp(c,22)));
+   value.setGravity(Gravity.CENTER);item.addView(value);
+  }else{
+   LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
+   if(icon!=null){LayoutParams ip=new LayoutParams(Ui.dp(c,24),Ui.dp(c,24));ip.setMarginEnd(Ui.dp(c,10));row.addView(icon,ip);}
+   TextView title=Ui.text(c,name,14,Ui.text(c));title.setMaxLines(2);row.addView(title,new LayoutParams(0,-2,1));row.addView(value);item.addView(row);
+   item.addView(slider,new LayoutParams(-1,Ui.dp(c,52)));if(expanded)Ui.gap(item,6);
+  }
+  return item;
  }
  @Override public boolean dispatchTouchEvent(MotionEvent e){if(floating){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){if(MixerService.instance!=null)MixerService.instance.hide();return true;}extend();}return super.dispatchTouchEvent(e);}
- private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
  void update(){
-  if(!dragging){int n=audio.getStreamVolume(AudioManager.STREAM_MUSIC);master.progress(n);masterValue.setText(n+" / "+master.max());}
+  if(apps==null)return;
+  if(!dragging)for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
+   int n=SystemSound.level(c,e.getKey());e.getValue().progress(n);streamValues.get(e.getKey()).setText(n+" / "+e.getValue().max());
+  }
+  mode.setText("Mode: "+SystemSound.mode(c));
+  if(compactMode!=null)compactMode.setText(SystemSound.mode(c));
+  if(!expanded)return;
   MixerService service=MixerService.instance;
   List<MixerService.AppRow> rows=service==null||!service.ready?Collections.emptyList():service.rows;
-  boolean muted=audio.getStreamVolume(AudioManager.STREAM_MUSIC)==0;
-  state.setText(service==null?"Enable the mixer to detect audio apps.":!service.ready?service.status:muted?"Media muted. Your app sliders stay available.":rows.isEmpty()?"Play media in any app. It appears automatically.":rows.size()+" audio app"+(rows.size()==1?"":"s")+" Â· muted apps stay visible");
-  StringBuilder key=new StringBuilder("rows:");
+  state.setText(service==null?"Enable the mixer to detect audio apps.":!service.ready?service.status:rows.isEmpty()?"Play media to detect apps.":"Paused and recent apps stay available until the mixer is turned off.");
+  StringBuilder key=new StringBuilder("apps:");
   for(MixerService.AppRow r:rows)key.append(r.uid).append(':').append(r.controllable).append(':').append(r.errors).append(':').append(r.retained).append(';');
-  if(!key.toString().equals(signature)){
-   if(dragging)return;signature=key.toString();apps.removeAllViews();sliders.clear();values.clear();
-   if(vertical){if(master.getParent() instanceof ViewGroup)((ViewGroup)master.getParent()).removeView(master);if(masterValue.getParent() instanceof ViewGroup)((ViewGroup)masterValue.getParent()).removeView(masterValue);apps.addView(column("Media",masterValue,null,master));}
-   for(MixerService.AppRow r:rows)addApp(r);
+  if(!signature.equals(key.toString())&&!dragging){
+   signature=key.toString();apps.removeAllViews();appSliders.clear();appValues.clear();for(MixerService.AppRow r:rows)addApp(r);
   }
-  if(service!=null&&!dragging)for(MixerService.AppRow r:rows){StyleSlider slider=sliders.get(r.uid);if(slider!=null){int n=service.level(r);slider.progress(n);values.get(r.uid).setText(n==0?"Muted":n+"%");}}
+  if(service!=null&&!dragging)for(MixerService.AppRow r:rows){StyleSlider s=appSliders.get(r.uid);if(s!=null){int n=service.level(r);s.progress(n);appValues.get(r.uid).setText(n==0?"Muted":n+"%");}}
  }
  private void addApp(MixerService.AppRow row){
-  TextView value=Ui.text(c,"",13,Ui.accent(c));ImageView icon=new ImageView(c);
-  try{icon.setImageDrawable(c.getPackageManager().getApplicationIcon(row.packageName));}catch(Exception e){icon.setImageResource(R.drawable.ic_volume);}
-  icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-  StyleSlider slider=new StyleSlider(c,vertical);slider.max(100);slider.setContentDescription(row.label+" volume");slider.setEnabled(row.retained||(row.controllable>0&&row.errors==0));
-  values.put(row.uid,value);sliders.put(row.uid,slider);
-  slider.listener(new StyleSlider.Listener(){
+  StyleSlider s=new StyleSlider(c,vertical);s.max(100);s.setEnabled(row.retained||row.controllable>0&&row.errors==0);s.setContentDescription(row.label+" app volume");
+  TextView value=Ui.text(c,"",12,Ui.accent(c));appSliders.put(row.uid,s);appValues.put(row.uid,value);
+  s.listener(new StyleSlider.Listener(){
    public void changed(int n,boolean user){value.setText(n==0?"Muted":n+"%");if(user&&MixerService.instance!=null){MixerService.instance.setLevel(row,n);extend();}}
    public void tracking(boolean active){dragging=active;extend();}
   });
-  int n=MixerService.instance==null?100:MixerService.instance.level(row);slider.progress(n);value.setText(n==0?"Muted":n+"%");
-  if(vertical){LinearLayout col=column(row.label,value,icon,slider);if(row.retained)col.addView(Ui.text(c,"Saved",10,Ui.muted(c)));if(row.errors>0||(!row.retained&&row.controllable==0))col.addView(Ui.text(c,"Unavailable",10,Ui.muted(c)));apps.addView(col);}
-  else{
-   LinearLayout item=Ui.column(c),head=new LinearLayout(c);head.setGravity(Gravity.CENTER_VERTICAL);
-   LayoutParams ip=new LayoutParams(Ui.dp(c,28),Ui.dp(c,28));ip.setMarginEnd(Ui.dp(c,12));head.addView(icon,ip);
-   TextView name=Ui.text(c,row.label,15,Ui.text(c));name.setMaxLines(2);head.addView(name,new LayoutParams(0,-2,1));head.addView(value);item.addView(head);item.addView(slider,new LayoutParams(-1,Ui.dp(c,60)));
-   if(row.retained)item.addView(Ui.text(c,"Saved level Â· applies when playback is available",12,Ui.muted(c)));
-   else if(row.errors>0||row.controllable<row.players)item.addView(Ui.text(c,"Some audio players cannot be controlled",12,Ui.muted(c)));
-   Ui.gap(item,14);apps.addView(item);
-  }
+  ImageView icon=new ImageView(c);icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+  try{icon.setImageDrawable(c.getPackageManager().getApplicationIcon(row.packageName));}catch(Exception e){icon.setImageResource(R.drawable.ic_volume);}
+  LinearLayout item=control(row.label,s,value,icon);
+  if(row.retained)item.addView(Ui.text(c,vertical?"Recent":"Paused / recent - level saved for playback",11,Ui.muted(c)));
+  else if(row.errors>0)item.addView(Ui.text(c,"Unavailable",11,Ui.muted(c)));
+  apps.addView(item);
  }
 }

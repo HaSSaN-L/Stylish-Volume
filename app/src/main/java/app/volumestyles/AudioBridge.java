@@ -62,7 +62,7 @@ public final class AudioBridge extends IAudioBridge.Stub {
                 // Read the transport state so muted STARTED players remain controllable.
                 int playbackState = (Integer) call(player, "getPlayerState");
                 double savedGain = levels.optDouble(Integer.toString(uid), 1);
-                if (playbackState != 2 && !(savedGain == 0 && playbackState >= 1 && playbackState <= 4)) continue;
+                if (playbackState != 2 && playbackState != 3 && !(savedGain == 0 && playbackState >= 1 && playbackState <= 4)) continue;
                 AudioAttributes attrs = (AudioAttributes) call(player, "getAudioAttributes");
                 int usage = attrs.getUsage();
                 // Never change alarms, calls, notifications, or accessibility audio.

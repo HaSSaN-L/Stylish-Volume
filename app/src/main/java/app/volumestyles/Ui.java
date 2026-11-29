@@ -20,7 +20,7 @@ final class Ui {
  static int accent(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);String[] a={"#99F6D0","#17634E","#D7B9FF","#3779F5","#426947","#FF6168","#AAD59E"};return Color.parseColor(a[style(c)]);}
  static int track(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_100,android.R.color.system_neutral2_700);return light(c)?Color.rgb(225,232,230):Color.rgb(61,70,73);}
  static int onAccent(Context c){return Color.luminance(accent(c))>.45?Color.rgb(20,35,28):Color.WHITE;}
- static boolean vertical(Context c){return style(c)==3||style(c)==5;}
+ static boolean vertical(Context c){return MixerService.prefs(c).getBoolean("vertical_sliders",false);}
  static int palette(Context c){return bg(c)^accent(c)^card(c);}
  static GradientDrawable shape(Context c,int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,r));return d;}
  static LinearLayout column(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);return l;}

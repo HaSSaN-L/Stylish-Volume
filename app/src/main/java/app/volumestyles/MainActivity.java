@@ -91,6 +91,39 @@ public final class MainActivity extends Activity {
             if(MixerService.instance!=null)MixerService.instance.hide();recreate();
         });
         Ui.gap(page,18);
+        page.addView(Ui.caption(this,"SLIDER DIRECTION"));
+        RadioGroup directions=new RadioGroup(this);directions.setOrientation(LinearLayout.HORIZONTAL);
+        RadioButton horizontal=new RadioButton(this);horizontal.setId(View.generateViewId());horizontal.setText("Horizontal");horizontal.setTextColor(Ui.text(this));
+        RadioButton vertical=new RadioButton(this);vertical.setId(View.generateViewId());vertical.setText("Vertical");vertical.setTextColor(Ui.text(this));
+        directions.addView(horizontal);directions.addView(vertical);directions.check(Ui.vertical(this)?vertical.getId():horizontal.getId());
+        directions.setOnCheckedChangeListener((group,id)->{
+            MixerService.prefs(this).edit().putBoolean("vertical_sliders",id==vertical.getId()).apply();
+            if(MixerService.instance!=null)MixerService.instance.hide();recreate();
+        });
+        page.addView(directions);Ui.gap(page,12);
+        page.addView(Ui.caption(this,"MAIN SLIDER AND VOLUME BUTTONS"));
+        Spinner mainStream=new Spinner(this);
+        ArrayAdapter<String> streamAdapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,PanelOptions.LABELS){
+            @Override public View getView(int position,View convert,ViewGroup parent){
+                TextView v=(TextView)super.getView(position,convert,parent);v.setTextColor(Ui.text(MainActivity.this));return v;
+            }
+            @Override public View getDropDownView(int position,View convert,ViewGroup parent){
+                TextView v=(TextView)super.getDropDownView(position,convert,parent);v.setTextColor(Ui.text(MainActivity.this));v.setBackgroundColor(Ui.card(MainActivity.this));v.setPadding(24,24,24,24);return v;
+            }
+        };
+        streamAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        mainStream.setAdapter(streamAdapter);mainStream.setSelection(PanelOptions.index(this));mainStream.setContentDescription("Choose main volume slider");
+        mainStream.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(AdapterView<?> parent){}
+            public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+                if(position==PanelOptions.index(MainActivity.this))return;
+                MixerService.prefs(MainActivity.this).edit().putInt("main_stream",position).apply();
+                if(MixerService.instance!=null)MixerService.instance.hide();recreate();
+            }
+        });
+        page.addView(mainStream,new LinearLayout.LayoutParams(-1,Ui.dp(this,52)));
+        page.addView(Ui.text(this,"The compact panel and volume buttons control this stream. Expand to show all system and app sliders. Some phones link ring and notification levels.",13,Ui.muted(this)));
+        Ui.gap(page,16);
         page.addView(Ui.button(this, "Open floating volume panel", () -> {
             if (!Settings.canDrawOverlays(this)) overlayPermission();
             else if (MixerService.instance == null) toast("Enable the automatic mixer first.");
@@ -109,6 +142,8 @@ public final class MainActivity extends Activity {
             .setTitle("Volume-button access")
             .setMessage("Enable Volume Styles buttons in Accessibility settings. It handles volume keys while the mixer is enabled and does not read screen contents. Calls keep normal volume controls. Android may require Allow restricted settings on this app's info page for a sideloaded app.")
             .setPositiveButton("Open settings", (d,w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))).setNegativeButton("Later", null).show()));
+        setup.addView(Ui.button(this,"Allow sound / silent mode changes",()->
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))));
         page.addView(setup); Ui.gap(page, 24);
         page.addView(Ui.text(this, "App sliders scale each app relative to the system media volume. They do not force apps to play together. Apps sharing an Android UID share one level. Compatibility depends on your Android build.", 12, Ui.muted(this))); Ui.gap(page, 14);
         page.addView(Ui.text(this, "On non-root devices, Shizuku usually needs restarting after a reboot. Reopen Volume Styles afterwards. No ads, accounts, audio recording, or network permission.", 12, Ui.muted(this)));

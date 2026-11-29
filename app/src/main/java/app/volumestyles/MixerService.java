@@ -22,7 +22,7 @@ public final class MixerService extends Service {
     private volatile IAudioBridge bridge;
     private boolean binding;
     public volatile boolean mediaMuted;
-    private final Map<Integer, AppRow> lastDetected = new HashMap<>();
+    private final RecentApps<AppRow> recent = new RecentApps<>();
     private final java.util.concurrent.atomic.AtomicBoolean refreshQueued = new java.util.concurrent.atomic.AtomicBoolean();
     private volatile boolean closing;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -66,7 +66,7 @@ public final class MixerService extends Service {
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(2);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(3);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
@@ -129,12 +129,10 @@ public final class MixerService extends Service {
             }
             android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
             mediaMuted = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0;
+            next = recent.merge(next, row -> row.uid,
+                row -> new AppRow(row.uid, row.packageName, row.label, 0, 0, 0, true));
             Set<Integer> listed = new HashSet<>();
-            for (AppRow row : next) { listed.add(row.uid); lastDetected.put(row.uid, row); }
-            // Keep known apps available while the phone's media stream is muted.
-            if (mediaMuted) for (AppRow row : lastDetected.values()) {
-                if (listed.add(row.uid)) next.add(new AppRow(row.uid, row.packageName, row.label, 0, 0, 0, true));
-            }
+            for (AppRow row : next) listed.add(row.uid);
             // A muted app must always have a recovery control, even if its player
             // stops or the client process restarts. Preferences only exist for apps
             // the user previously adjusted; this never lists arbitrary installed apps.
@@ -148,7 +146,7 @@ public final class MixerService extends Service {
                     next.add(new AppRow(info.uid, name, packages.getApplicationLabel(info).toString(), 0, 0, 0, true));
                 } catch (PackageManager.NameNotFoundException ignored) { }
             }
-            if (!mediaMuted) lastDetected.keySet().retainAll(listed);
+
             next.sort(Comparator.comparing(r -> r.label.toLowerCase(Locale.ROOT)));
             rows = Collections.unmodifiableList(next);
             ready = true;
@@ -188,7 +186,7 @@ public final class MixerService extends Service {
         if (!Settings.canDrawOverlays(this)) return;
         if (panel != null) { panel.update(); extend(); return; }
         panel = new PanelView(this, true);
-        WindowManager.LayoutParams layout = new WindowManager.LayoutParams(Math.min(Ui.dp(this, 320), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24)), WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams layout = new WindowManager.LayoutParams(Math.min(Ui.dp(this, PanelOptions.width(Ui.vertical(this), panel.expanded())), getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24)), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT);
@@ -196,6 +194,15 @@ public final class MixerService extends Service {
         layout.x = Ui.dp(this, 12); layout.y = Ui.dp(this, 96);
         try { windows.addView(panel, layout); extend(); }
         catch (Exception error) { panel = null; Toast.makeText(this, "Allow display over other apps to show the panel", Toast.LENGTH_LONG).show(); }
+    }
+
+    public void resizePanel() {
+        if (panel == null || panel.getLayoutParams() == null) return;
+        WindowManager.LayoutParams layout = (WindowManager.LayoutParams) panel.getLayoutParams();
+        layout.width = Math.min(Ui.dp(this, PanelOptions.width(Ui.vertical(this), panel.expanded())),
+            getResources().getDisplayMetrics().widthPixels - Ui.dp(this, 24));
+        windows.updateViewLayout(panel, layout);
+        extend();
     }
 
     public void extend() { main.removeCallbacks(hidePanel); main.postDelayed(hidePanel, 8000); }

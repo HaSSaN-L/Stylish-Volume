@@ -14,7 +14,7 @@ public final class VolumeKeysService extends AccessibilityService {
  private final Runnable repeat=new Runnable(){public void run(){if(heldKey==0||!canHandle()){stopRepeat();return;}step(heldKey);handler.postDelayed(this,75);}};
  @Override protected void onServiceConnected(){connected=true;}
  private boolean canHandle(){return MixerService.instance!=null&&MixerService.prefs(this).getBoolean("enabled",false)&&Settings.canDrawOverlays(this)&&getSystemService(AudioManager.class).getMode()==AudioManager.MODE_NORMAL&&getSystemService(PowerManager.class).isInteractive();}
- private void step(int key){getSystemService(AudioManager.class).adjustStreamVolume(AudioManager.STREAM_MUSIC,key==KeyEvent.KEYCODE_VOLUME_UP?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);if(MixerService.instance!=null)MixerService.instance.show();}
+ private void step(int key){SystemSound.step(this,key);if(MixerService.instance!=null)MixerService.instance.show();}
  private void stopRepeat(){handler.removeCallbacks(repeat);heldKey=0;}
  @Override protected boolean onKeyEvent(KeyEvent e){
   int key=e.getKeyCode();if(key!=KeyEvent.KEYCODE_VOLUME_UP&&key!=KeyEvent.KEYCODE_VOLUME_DOWN)return false;

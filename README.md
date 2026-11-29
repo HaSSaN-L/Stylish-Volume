@@ -80,3 +80,15 @@ Holding a volume rocker repeats every 75 ms after a 350 ms initial delay. Native
 Install this APK over version 0.1.0. The signing certificate is checked during packaging. The privileged service version is bumped so the old audio service is replaced.
 
 Audio regression tests cover zero-gain visibility/unmute, system-muted started players, paused muted recovery, released players, profile isolation, independent levels, and reset. Phone testing of audio, visual layout, Monet, and the physical volume rocker is still required.
+## Version 0.3.0
+
+- Floating panel opens with one main slider. Use + to expand and - to collapse.
+- Horizontal compact width: 280dp; vertical compact width: 96dp. Expanded controls scroll.
+- Slider direction is independent from panel style. Choose Horizontal or Vertical in the app.
+- Choose the main stream: Media, Ring, Notifications, Alarm, System, or Call. The volume rocker follows this choice while the custom panel service is active and the device is not in a call.
+- Expanded panel includes every system stream plus detected app sliders. Some manufacturers link ring and notification streams.
+- Sound mode is at the top: the compact button cycles Sound/Vibrate/Silent; expanded mode has separate buttons.
+- Android may require Do Not Disturb access for silent/ring transitions. Grant this through the optional setup button. Failed changes are explained rather than crashing.
+- Paused players with nonzero gain stay controllable. A session roster retains up to 24 recent apps even when their player disappears. It clears when the mixer service restarts.
+- Existing zero-volume recovery controls and per-app saved levels remain.
+- Install over 0.2.0. Runtime testing on a physical phone remains required.
