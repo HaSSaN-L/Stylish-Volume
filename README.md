@@ -4,7 +4,7 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.4) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.5) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
@@ -13,7 +13,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
 - Saved per-app relative volume. Show every playing app and only one recent app; the recent control has no timeout and survives service restarts until another app replaces it.
 - Persistent top enable/disable switch. Turning it off stops the panel and mixer, restores app gain, and keeps preferences.
-- Expand sits below the main slider. When expanded, Collapse sits beside the tracks at the physical screen edge and points outward (left or right). Tap elsewhere to dismiss.
+- Expand sits below the main slider and points inward (left on the right edge, right on the left edge). When expanded, Collapse shares the bottom playback-status row, sits at the physical screen edge and points outward. Tap elsewhere to dismiss.
 - Volume responds to taps on the track or thumb and deliberate drags. Labels and empty padding do not change the level, and cross-axis swipes can scroll the panel.
 - Expanded media, ring, notification, alarm, system, call and app sliders.
 - Choose the main stream and the stream adjusted by volume keys.
@@ -108,6 +108,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.8.5](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.5) | Inward expand arrow and bottom status-row collapse | Build/lint and 127 tests |
 | [0.8.4](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.4) | Edge-side collapse arrow, working wallpaper palettes and distinct alert icons | Build/lint and 127 tests |
 | [0.8.3](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.3) | Consistent footer arrows, track alignment and Medium haptics | Build/lint and 117 tests |
 

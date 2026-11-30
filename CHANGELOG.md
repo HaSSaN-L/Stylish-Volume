@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.5
+- Make Expand point inward from the selected screen edge in both slider orientations.
+- Put Collapse below the panels, on the same row as playback status, at the physical edge with an outward arrow.
+- Restore full track width and reserve footer height in adaptive landscape sizing.
+
 ## 0.8.4
 - Put expanded Collapse beside the slider tracks at the physical screen edge, pointing outward. Keep collapsed Expand below the main slider.
 - Apply wallpaper palettes to every style, including One UI, HyperOS glass, Nothing dots and Nothing app accents. Refresh panel surfaces and controls when Android palette colors change.
