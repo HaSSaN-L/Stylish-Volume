@@ -18,12 +18,13 @@ final class OverlayPanelWindow {
  OverlayPanelWindow(Context c,View content,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
   this.c=Ui.panel(c);this.content=content;
   dialog=new Dialog(c,R.style.VolumeOverlay){
+   @Override public boolean dispatchTouchEvent(MotionEvent e){View decor=getWindow().getDecorView();if(PanelInteraction.outside(e.getActionMasked(),e.getX(),e.getY(),decor.getWidth(),decor.getHeight())){outside.run();return true;}return super.dispatchTouchEvent(e);}
    @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){outside.run();return true;}return super.onTouchEvent(e);}
   };
-  dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);
+  dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(true);
   dialog.setOnDismissListener(d->{cancelAnimation();dismissed.accept(this);});
   window=dialog.getWindow();window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);window.setFormat(PixelFormat.TRANSLUCENT);
-  window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+  window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
   window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
   surface.setCornerRadius(Ui.dp(c,Ui.panelRadius(this.c)));surface.setColor(0x00000000);window.setBackgroundDrawable(surface);
   dialog.setContentView(content);window.getDecorView().setPadding(0,0,0,0);

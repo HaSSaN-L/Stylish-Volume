@@ -20,6 +20,7 @@ final class StyleSlider extends View {
  private int previewStyle=-1;
  private int progress,max=100;
  private Listener listener;
+ private int pointer=-1;private float downX,downY;private boolean sliding;
  StyleSlider(Context c,boolean v){super(c);vertical=v;setFocusable(true);setClickable(true);}
  StyleSlider(Context c,boolean v,int style){this(Ui.preview(c,style),v);previewStyle=style;setFocusable(false);setClickable(false);}
  void stream(int value){stream=value;}
@@ -80,15 +81,25 @@ final class StyleSlider extends View {
   if(style!=3)glyph.draw(canvas,p,x,y,d(1),style==9?0xFF376CC6:(!geometry.capsule&&f<.18f?Ui.text(getContext()):content),stream,progress==0);
   if(style==9){color(0x77FFFFFF);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));canvas.drawRoundRect(rect,radius,radius,p);p.setStyle(Paint.Style.FILL);}
  }
- private void touch(MotionEvent e){float f=vertical?(getHeight()-d(12)-e.getY())/(getHeight()-d(24)):(e.getX()-d(12))/(getWidth()-d(24));set(Math.round(Math.max(0,Math.min(1,f))*max),true);}
+ private boolean hit(float x,float y){SliderGeometry g=SliderGeometry.of(Ui.style(getContext()));float thickness=g.line?14:g.dots?8:g.thickness;if(!vertical)thickness=Math.min(thickness,getHeight()/getResources().getDisplayMetrics().density-14);return PanelInteraction.hit(vertical,getWidth(),getHeight(),x,y,d(thickness),d(10),d(4));}
+ private void touch(float x,float y){set(Math.round(PanelInteraction.fraction(vertical,getWidth(),getHeight(),x,y,d(10))*max),true);}
+ private void finish(){pointer=-1;sliding=false;setPressed(false);invalidate();if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);if(listener!=null)listener.tracking(false);}
  @Override public boolean onTouchEvent(MotionEvent e){
   if(previewStyle>=0||!isEnabled())return false;
   switch(e.getActionMasked()){
-   case MotionEvent.ACTION_DOWN:setPressed(true);invalidate();getParent().requestDisallowInterceptTouchEvent(true);if(listener!=null)listener.tracking(true);touch(e);return true;
-   case MotionEvent.ACTION_MOVE:touch(e);return true;
-   case MotionEvent.ACTION_UP:touch(e);performClick();
-   case MotionEvent.ACTION_CANCEL:setPressed(false);invalidate();getParent().requestDisallowInterceptTouchEvent(false);if(listener!=null)listener.tracking(false);return true;
-   default:return false;
+   case MotionEvent.ACTION_DOWN:
+    if(!hit(e.getX(),e.getY()))return false;pointer=e.getPointerId(0);downX=e.getX();downY=e.getY();sliding=false;setPressed(true);invalidate();getParent().requestDisallowInterceptTouchEvent(true);if(listener!=null)listener.tracking(true);return true;
+   case MotionEvent.ACTION_MOVE:{
+    int i=e.findPointerIndex(pointer);if(i<0)return false;float x=e.getX(i),y=e.getY(i);int slop=ViewConfiguration.get(getContext()).getScaledTouchSlop();
+    if(!sliding&&PanelInteraction.crossSwipe(vertical,x-downX,y-downY,slop)){finish();return false;}
+    if(Math.abs(vertical?y-downY:x-downX)>slop)sliding=true;if(sliding)touch(x,y);return true;
+   }
+   case MotionEvent.ACTION_UP:{
+    int i=e.findPointerIndex(pointer);if(i<0)return false;float x=e.getX(i),y=e.getY(i);if(sliding||hit(x,y)){touch(x,y);performClick();}finish();return true;
+   }
+   case MotionEvent.ACTION_POINTER_UP:if(e.getPointerId(e.getActionIndex())==pointer)finish();return true;
+   case MotionEvent.ACTION_CANCEL:if(pointer<0)return false;finish();return true;
+   default:return pointer>=0;
   }
  }
  @Override public boolean performClick(){super.performClick();return true;}
