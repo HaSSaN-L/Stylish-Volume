@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.6
+- Use neutral Android 11/12/15 fills, rails, surfaces and text when wallpaper colors are off; keep wallpaper palettes when on.
+- Unify One UI slider and accent roles, follow light/dark device appearance, and use the same contrast rule for button and slider icons.
+- Add Blur only when expanded. Compact panels stay clear, and blur/frosted fallback returns when expanded. Preview opens expanded controls when needed.
+
 ## 0.8.5
 - Make Expand point inward from the selected screen edge in both slider orientations.
 - Put Collapse below the panels, on the same row as playback status, at the physical edge with an outward arrow.
