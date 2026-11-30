@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.7
+- Replace blur scope controls with independent Blur panel and Blur extended panel switches. Either or both can be enabled; preserve existing choices and preview the matching state.
+- Add optional Per-app volume in Volume controls. Disable app detection and controls, restore applied player gains, and retain saved app levels while keeping system sliders available.
+- Allow system-panel use without Shizuku when per-app volume is off, and skip its guided setup step in this mode.
+
 ## 0.8.6
 - Use neutral Android 11/12/15 fills, rails, surfaces and text when wallpaper colors are off; keep wallpaper palettes when on.
 - Unify One UI slider and accent roles, follow light/dark device appearance, and use the same contrast rule for button and slider icons.

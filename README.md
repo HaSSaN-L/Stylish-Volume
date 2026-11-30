@@ -4,13 +4,13 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.6) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.7) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
 ## Features
 
-- Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
+- Optional Per-app volume switch in Volume controls. When enabled, automatically discovers media apps through Shizuku, root-started Shizuku or Sui. Turning it off restores player gains, hides app sliders and keeps saved app levels; system sliders keep working without Shizuku. Existing installations keep per-app volume enabled until changed.
 - Saved per-app relative volume. Show every playing app and only one recent app; the recent control has no timeout and survives service restarts until another app replaces it.
 - Persistent top enable/disable switch. Turning it off stops the panel and mixer, restores app gain, and keeps preferences.
 - Expand sits below the main slider and points inward (left on the right edge, right on the left edge). When expanded, Collapse shares the bottom playback-status row, sits at the physical screen edge and points outward. Tap elsewhere to dismiss.
@@ -27,7 +27,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Distinct slider geometry: slim One UI rail, Android 11 line/thumb, Android 12 capsule over a stick, Android 15 full pill track, flat-filled OxygenOS, Nothing dots and a broad translucent HyperOS rail.
 - Independent app themes: System, Light, Dark, Pure Black and Nothing (AMOLED black, white text and red fallback accents).
 - Separate app/panel wallpaper-color switches on Android 12+, including Nothing app accents and every panel style. With panel wallpaper colors off, Android 11/12/15 use neutral light/dark palettes and One UI shares consistent slider, value and button colors. Fills, rails and glass tint use Android Wallpaper & style colors and refresh when the system palette changes; older versions use fallback palettes.
-- Optional rounded panel-only blur on supported Android 12+ devices; the rest of the screen stays clear. Choose blur for both compact/expanded panels or expanded panels only. Adjust strength from 0-80 dp with live preview; expanded-only preview opens the expanded panel. A separate Animate blur toggle controls gentle radius/surface transitions and respects Android's animation setting. If the system disables blur, only the panel gets a frosted fallback; no full-screen blur or dim layer is used.
+- Optional rounded panel-only blur on supported Android 12+ devices; the rest of the screen stays clear. Independent Blur panel and Blur extended panel switches let either or both states use blur. Old blur choices are retained. Adjust shared strength from 0-80 dp with live preview; changing a switch previews its matching panel state. A separate Animate blur toggle controls gentle radius/surface transitions and respects Android's animation setting. If the system disables blur, only the panel gets a frosted fallback; no full-screen blur or dim layer is used.
 - Subtle optional opening/expansion animations that respect Android's animation setting.
 - Horizontal or vertical controls; Compact, Balanced and Large width presets, plus independent 96-320 dp vertical slider height.
 - Left/right placement, vertical position and 0-64 dp distance from the edge. Narrower vertical panels sit closer to the edge by default.
@@ -108,6 +108,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.8.7](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.7) | Independent blur switches and optional per-app volume | Build/lint and 148 tests |
 | [0.8.6](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.6) | Neutral Android palettes, consistent One UI colors and expanded-only blur | Build/lint and 134 tests |
 | [0.8.5](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.5) | Inward expand arrow and bottom status-row collapse | Build/lint and 127 tests |
 | [0.8.4](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.4) | Edge-side collapse arrow, working wallpaper palettes and distinct alert icons | Build/lint and 127 tests |
