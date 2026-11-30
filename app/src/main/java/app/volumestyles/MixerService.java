@@ -248,7 +248,7 @@ public final class MixerService extends Service {
         panelWindow.setVerticalScrollBarEnabled(false);
         panelWindow.addView(panel, new ScrollView.LayoutParams(-1,-2));
         try {
-            overlayWindow=new OverlayPanelWindow(overlayContext,panelWindow,this::hide,closed->{
+            overlayWindow=new OverlayPanelWindow(overlayContext,panelWindow,panel::expanded,this::hide,closed->{
                 closingWindows.remove(closed);
                 if(overlayWindow==closed){overlayWindow=null;panel=null;panelWindow=null;main.removeCallbacks(hidePanel);}
             });
@@ -278,7 +278,7 @@ public final class MixerService extends Service {
     public void rebuildPanel() { if(panel!=null) { panel.reload(); refreshPanelLayout(); extend(); } }
     public void resizePanel() { refreshPanelLayout(); extend(); }
     public boolean blurAvailable(){return Build.VERSION.SDK_INT>=31&&windows.isCrossWindowBlurEnabled();}
-    public void previewEffects(){if(panel==null)show();else{panel.refreshSurface();refreshPanelLayout();extend();}}
+    public void previewEffects(){if(panel==null)show();if(panel!=null){if(Ui.blurRequested(overlayContext,true)&&prefs(this).getBoolean("blur_expanded_only",false))panel.expandForPreview();panel.refreshSurface();refreshPanelLayout();extend();}}
     public void keepPreview(){if(panel!=null){refreshPanelLayout();extend();}}
     private void refreshPanelLayout() {
         if(panel==null||panelWindow==null||overlayWindow==null)return;

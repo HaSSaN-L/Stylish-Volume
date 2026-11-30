@@ -1,5 +1,6 @@
 package app.volumestyles;
 final class BlurOptions {
+ static boolean enabled(boolean master,boolean expandedOnly,boolean expanded){return master&&(!expandedOnly||expanded);}
  static int radius(int saved){return Math.max(0,Math.min(80,saved));}
  static int targetRadius(boolean requested,boolean supported,int level,float density){return requested&&supported?Math.round(radius(level)*density):0;}
  static int surfaceAlpha(boolean requested,boolean supported,int level){return !requested||radius(level)==0?0:supported?76:205;}

@@ -8,6 +8,7 @@ import android.os.Build;
 import android.view.*;
 import android.view.animation.DecelerateInterpolator;
 import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 
 /** A real floating Window is required for public, bounds-limited background blur. */
 final class OverlayPanelWindow {
@@ -15,8 +16,9 @@ final class OverlayPanelWindow {
  private final GradientDrawable surface=new GradientDrawable();
  private ValueAnimator animation;private float radius,alpha;private int targetRadius=-1,targetAlpha=-1;
  private boolean dismissing;private int surfaceTint;
- OverlayPanelWindow(Context c,View content,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
-  this.c=Ui.panel(c);this.content=content;
+ private final BooleanSupplier expanded;
+ OverlayPanelWindow(Context c,View content,BooleanSupplier expanded,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
+  this.c=Ui.panel(c);this.content=content;this.expanded=expanded;
   dialog=new Dialog(c,R.style.VolumeOverlay){
    @Override public boolean dispatchTouchEvent(MotionEvent e){View decor=getWindow().getDecorView();if(PanelInteraction.outside(e.getActionMasked(),e.getX(),e.getY(),decor.getWidth(),decor.getHeight())){outside.run();return true;}return super.dispatchTouchEvent(e);}
    @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){outside.run();return true;}return super.onTouchEvent(e);}
@@ -37,7 +39,7 @@ final class OverlayPanelWindow {
  }
  void effect(){
   if(dismissing)return;
-  boolean requested=MixerService.prefs(c).getBoolean("background_blur",false);
+  boolean requested=Ui.blurRequested(c,expanded.getAsBoolean());
   boolean available=Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
   int level=BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16));
   int nextRadius=BlurOptions.targetRadius(requested,available,level,c.getResources().getDisplayMetrics().density);
