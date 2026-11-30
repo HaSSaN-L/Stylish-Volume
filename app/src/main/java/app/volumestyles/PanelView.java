@@ -14,10 +14,8 @@ final class PanelView extends LinearLayout {
  private PanelActionButton compactMode;
  private final List<PanelActionButton> modeButtons=new ArrayList<>();
  private final Map<Integer,StyleSlider> streamSliders=new HashMap<>();
- private final Map<Integer,TextView> streamValues=new HashMap<>();
  private final Map<Integer,VolumePositions.Range> streamRanges=new HashMap<>();
  private final Map<Integer,StyleSlider> appSliders=new HashMap<>();
- private final Map<Integer,TextView> appValues=new HashMap<>();
  private String signature="";
  private int displayedMain=-1,renderedPalette;
  public PanelView(Context c){this(c,false);}
@@ -39,7 +37,7 @@ final class PanelView extends LinearLayout {
  void refreshSurface(){boolean localBlur=floating&&Ui.blurRequested(c,expanded)&&Ui.blurRadius(c,expanded)>0;setBackground(!localBlur&&(!floating||(expanded&&MixerService.prefs(c).getBoolean("expanded_background",true)))?Ui.panelBackground(c):null);}
  private void render(){
   renderedPalette=Ui.panelPalette(c);
-  removeAllViews();streamSliders.clear();streamValues.clear();streamRanges.clear();appSliders.clear();appValues.clear();modeButtons.clear();compactMode=null;signature="";
+  removeAllViews();streamSliders.clear();streamRanges.clear();appSliders.clear();modeButtons.clear();compactMode=null;signature="";
   int p=Ui.dp(c,expanded?10:4);setPadding(p,p,p,p);refreshSurface();
   int main=PanelOptions.effectiveMain(c);displayedMain=main;
   if(expanded){
@@ -103,17 +101,17 @@ final class PanelView extends LinearLayout {
  private LinearLayout system(int stream){
   AudioManager audio=c.getSystemService(AudioManager.class);
   VolumePositions.Range range=new VolumePositions.Range(SystemSound.minimum(audio,stream),audio.getStreamMaxVolume(stream),VolumePositions.selected(c));streamRanges.put(stream,range);
-  StyleSlider slider=new StyleSlider(c,vertical);slider.stream(stream);slider.zeroMutes(range.min==0);slider.max(Math.max(1,range.count-1));slider.setEnabled(!audio.isVolumeFixed()&&range.count>1);
+  StyleSlider slider=new StyleSlider(c,vertical);slider.max(Math.max(1,range.count-1));slider.setEnabled(!audio.isVolumeFixed()&&range.count>1);
   String name="Media";for(int i=0;i<PanelOptions.STREAMS.length;i++)if(PanelOptions.STREAMS[i]==stream)name=PanelOptions.LABELS[i];
-  slider.setContentDescription(name+" volume");TextView value=Ui.text(c,"",12,Ui.accent(c));
-  streamSliders.put(stream,slider);streamValues.put(stream,value);
+  slider.setContentDescription(name+" volume");
+  streamSliders.put(stream,slider);
   slider.listener(new StyleSlider.Listener(){
-   public void changed(int n,boolean user){int level=range.level(n);value.setText(level+" / "+range.max);if(user){SystemSound.set(c,stream,level);extend();}}
+   public void changed(int n,boolean user){int level=range.level(n);slider.value(Integer.toString(level));if(user){SystemSound.set(c,stream,level);extend();}}
    public void tracking(boolean active){dragging=active;extend();}
   });
-  return control(name,slider,value,null);
+  ImageView icon=new ImageView(c);icon.setImageDrawable(new StreamIconDrawable(c,stream));icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);return control(name,slider,icon);
  }
- private LinearLayout control(String name,StyleSlider slider,TextView value,View icon){
+ private LinearLayout control(String name,StyleSlider slider,View icon){
   LinearLayout item=Ui.column(c);
   if(vertical){
    item.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -125,11 +123,10 @@ final class PanelView extends LinearLayout {
    item.addView(slider,new LayoutParams(Ui.dp(c,Math.min(64,column)),Ui.dp(c,height)));
    FrameLayout iconSlot=new FrameLayout(c);if(icon!=null){FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(Ui.dp(c,20),Ui.dp(c,20),Gravity.CENTER);iconSlot.addView(icon,ip);}
    item.addView(iconSlot,new LayoutParams(-1,Ui.dp(c,24)));
-   value.setGravity(Gravity.CENTER);item.addView(value);
   }else{
    LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
    if(icon!=null){LayoutParams ip=new LayoutParams(Ui.dp(c,24),Ui.dp(c,24));ip.setMarginEnd(Ui.dp(c,10));row.addView(icon,ip);}
-   TextView title=Ui.text(c,name,14,Ui.text(c));title.setMaxLines(2);row.addView(title,new LayoutParams(0,-2,1));row.addView(value);item.addView(row);
+   TextView title=Ui.text(c,name,14,Ui.text(c));title.setMaxLines(2);row.addView(title,new LayoutParams(0,-2,1));item.addView(row);
    item.addView(slider,new LayoutParams(-1,Ui.dp(c,Ui.style(c)==9?66:56)));if(expanded)Ui.gap(item,6);
   }
   return item;
@@ -139,7 +136,7 @@ final class PanelView extends LinearLayout {
   if(apps==null)return;
   if(!dragging&&(displayedMain!=PanelOptions.effectiveMain(c)||renderedPalette!=Ui.panelPalette(c))){render();if(floating&&MixerService.instance!=null)MixerService.instance.resizePanel();return;}
   if(!dragging)for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
-   int n=SystemSound.level(c,e.getKey());VolumePositions.Range range=streamRanges.get(e.getKey());e.getValue().progress(range.position(n));streamValues.get(e.getKey()).setText(n+" / "+range.max);
+   int n=SystemSound.level(c,e.getKey());VolumePositions.Range range=streamRanges.get(e.getKey());e.getValue().progress(range.position(n));e.getValue().value(Integer.toString(n));
   }
   if(compactMode!=null)compactMode.icon(currentMode(),"Sound mode: "+SystemSound.mode(c)+". Tap to cycle.");
   for(int i=0;i<modeButtons.size();i++)modeButtons.get(i).selected(i==currentMode());
@@ -156,30 +153,30 @@ final class PanelView extends LinearLayout {
   StringBuilder key=new StringBuilder(String.join(",",order));
   for(MixerService.AppRow r:rows)key.append(r.uid).append(':').append(r.controllable).append(':').append(r.errors).append(':').append(r.retained).append(';');
   if(!signature.equals(key.toString())&&!dragging){
-   signature=key.toString();apps.removeAllViews();appSliders.clear();appValues.clear();
-   streamSliders.keySet().removeIf(stream->stream!=main);streamValues.keySet().removeIf(stream->stream!=main);
+   signature=key.toString();apps.removeAllViews();appSliders.clear();
+   streamSliders.keySet().removeIf(stream->stream!=main);
    streamRanges.keySet().removeIf(stream->stream!=main);
    for(String token:order){
     if(token.startsWith("s:"))apps.addView(system(Integer.parseInt(token.substring(2))));
     else if(appRows.containsKey(token))addApp(appRows.get(token));
    }
    for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
-    int n=SystemSound.level(c,e.getKey());VolumePositions.Range range=streamRanges.get(e.getKey());e.getValue().progress(range.position(n));streamValues.get(e.getKey()).setText(n+" / "+range.max);
+    int n=SystemSound.level(c,e.getKey());VolumePositions.Range range=streamRanges.get(e.getKey());e.getValue().progress(range.position(n));e.getValue().value(Integer.toString(n));
    }
   }
-  if(service!=null&&!dragging)for(MixerService.AppRow r:rows){StyleSlider s=appSliders.get(r.uid);if(s!=null){int n=service.level(r);VolumePositions.Range range=new VolumePositions.Range(0,100,VolumePositions.selected(c));s.progress(range.position(n));appValues.get(r.uid).setText(n==0?"Muted":n+"%");}}
+  if(service!=null&&!dragging)for(MixerService.AppRow r:rows){StyleSlider s=appSliders.get(r.uid);if(s!=null){int n=service.level(r);VolumePositions.Range range=new VolumePositions.Range(0,100,VolumePositions.selected(c));s.progress(range.position(n));s.value(Integer.toString(n));}}
  }
  private void addApp(MixerService.AppRow row){
   VolumePositions.Range range=new VolumePositions.Range(0,100,VolumePositions.selected(c));
   StyleSlider s=new StyleSlider(c,vertical);s.max(range.count-1);s.setEnabled(row.retained||row.controllable>0&&row.errors==0);s.setContentDescription(row.label+" app volume");
-  TextView value=Ui.text(c,"",12,Ui.accent(c));appSliders.put(row.uid,s);appValues.put(row.uid,value);
+  appSliders.put(row.uid,s);
   s.listener(new StyleSlider.Listener(){
-   public void changed(int n,boolean user){int level=range.level(n);value.setText(level==0?"Muted":level+"%");if(user&&MixerService.instance!=null){MixerService.instance.setLevel(row,level);extend();}}
+   public void changed(int n,boolean user){int level=range.level(n);s.value(Integer.toString(level));if(user&&MixerService.instance!=null){MixerService.instance.setLevel(row,level);extend();}}
    public void tracking(boolean active){dragging=active;extend();}
   });
   ImageView icon=new ImageView(c);icon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   try{icon.setImageDrawable(c.getPackageManager().getApplicationIcon(row.packageName));}catch(Exception e){icon.setImageResource(R.drawable.ic_volume);}
-  LinearLayout item=control(row.label,s,value,icon);
+  LinearLayout item=control(row.label,s,icon);
   if(!row.playing)item.addView(Ui.text(c,vertical?"Recent":"Recent - saved volume",11,Ui.muted(c)));
   else if(row.errors>0)item.addView(Ui.text(c,"Unavailable",11,Ui.muted(c)));
   apps.addView(item);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+- Move current volume numbers inside slider tracks and remove separate value rows/labels. Use native levels for system streams and 0-100 for apps.
+- Keep numbers readable across all styles, with a compact value badge for line/dotted tracks, contrast-aware colors and fitting text.
+- Keep stream icons with labels and preserve accessible current values, position grids, gestures and volume-key behavior.
+
 ## 0.9
 - Apply the approved icon: two slider bars forming a V, a red level accent, and a small speaker at the top between the bars.
 - Add adaptive regular/round launcher icons and an Android 13+ monochrome layer for system Themed icons / Monet.
