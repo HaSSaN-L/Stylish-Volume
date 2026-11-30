@@ -11,7 +11,7 @@ public class AdaptivePanelTest {
   }}
  }
  @Test public void landscapeShortensTrackWithoutChangingPreferredLength(){int preferred=320;assertEquals(320,Math.min(preferred,PanelViewport.maxTrackDp(760,false)));assertTrue(Math.min(preferred,PanelViewport.maxTrackDp(300,false))<preferred);}
- @Test public void expandedTrackReservesModeHeaderAndLabels(){assertTrue(PanelViewport.maxTrackDp(300,true)<PanelViewport.maxTrackDp(300,false));assertTrue(PanelViewport.maxTrackDp(300,true)+204<=300);}
+ @Test public void expandedTrackReservesModeHeaderLabelsAndStatusRow(){assertTrue(PanelViewport.maxTrackDp(300,true)<PanelViewport.maxTrackDp(300,false));assertTrue(PanelViewport.maxTrackDp(300,true)+238<=300);}
  @Test public void smallViewportKeepsAUsableWidthDespiteLargeSavedMargin(){int margin=PanelViewport.horizontalInset(64,100,48);assertEquals(26,margin);assertEquals(48,PanelOptions.fitWidth(344,100,margin));}
  @Test public void offsetClampsAtBothEndsAfterRotation(){assertEquals(24,PanelViewport.position(24,280,280,-10,6));assertEquals(24,PanelViewport.position(24,280,280,150,6));}
  @Test public void insetScreenOriginIsIncludedOnce(){assertEquals(84,PanelViewport.edgeX(84,700,296,0,true));assertEquals(404,PanelViewport.edgeX(84,700,296,0,false));assertEquals(30,PanelViewport.position(24,300,180,0,6));}

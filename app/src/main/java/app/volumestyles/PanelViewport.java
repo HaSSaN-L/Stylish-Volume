@@ -21,7 +21,7 @@ final class PanelViewport {
   boolean navLeft=display.getRotation()==Surface.ROTATION_270;
   return new PanelViewport(navLeft?side:0,status,full.widthPixels-(navLeft?0:side),full.heightPixels-nav);
  }
- static int maxTrackDp(int usableHeightDp,boolean expanded){return Math.max(32,usableHeightDp-(expanded?204:184));}
+ static int maxTrackDp(int usableHeightDp,boolean expanded){return Math.max(32,usableHeightDp-(expanded?238:184));}
  static int horizontalInset(int requested,int width,int minimum){return Math.min(Math.max(0,requested),Math.max(0,(width-minimum)/2));}
  static int position(int start,int available,int length,int percent,int margin){int safeMargin=Math.min(Math.max(0,margin),Math.max(0,(available-length)/2));return start+safeMargin+Math.max(0,available-length-2*safeMargin)*Math.max(0,Math.min(100,percent))/100;}
  static int edgeX(int left,int right,int width,int inset,boolean leftEdge){return leftEdge?left+inset:right-inset-width;}

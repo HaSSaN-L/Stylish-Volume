@@ -74,13 +74,13 @@ final class PanelView extends LinearLayout {
     contents.addView(apps);
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
-     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,220);
+     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,254);
      body.addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,48),maxHeight))));
     }else body.addView(contents);
    }
   }
-  if(floating&&expanded)addView(new PanelEdgeLayout(c,body,toggle(),streamSliders.get(main),PanelOptions.left(c)),new LayoutParams(-1,-2));else addView(body);
-  state=Ui.text(c,"",12,Ui.muted(c));if(expanded){Ui.gap(this,6);addView(state);}
+  addView(body);
+  state=Ui.text(c,"",12,Ui.muted(c));if(expanded){Ui.gap(this,6);if(floating)addView(new PanelFooter(c,state,toggle(),PanelOptions.left(c)),new LayoutParams(-1,-2));else addView(state);}
   if(floating&&!expanded){
    int width=vertical?PanelOptions.columnWidth(c,expanded):Ui.style(c)==9?56:48;
    addView(new SliderFooter(c,toggle(),streamSliders.get(main),width),new LayoutParams(-1,Ui.dp(c,48)));
@@ -89,7 +89,7 @@ final class PanelView extends LinearLayout {
  }
  private int currentMode(){String value=SystemSound.mode(c);return value.equals("Vibrate")?1:value.equals("Silent")?2:0;}
  private PanelActionButton toggle(){
-  PanelActionButton b=new PanelActionButton(c,PanelEdgeLayout.arrow(expanded,PanelOptions.left(c)),"",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();Motion.enter(this);});
+  PanelActionButton b=new PanelActionButton(c,PanelActionButton.arrow(true,expanded,PanelOptions.left(c)),"",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();Motion.enter(this);});
   b.setContentDescription(expanded?"Collapse volume panel":"Expand volume panel");return b;
  }
  private LinearLayout system(int stream){
