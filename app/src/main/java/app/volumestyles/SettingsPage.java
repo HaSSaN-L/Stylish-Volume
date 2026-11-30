@@ -43,10 +43,10 @@ final class SettingsPage extends LinearLayout {
   section("Blur around the panel","Optional blur inside the rounded slider panel only. The rest of the screen stays clear. Android 12+ and device support are required.");
   Switch blur=toggle("Blur panel","blur_panel",Ui.panelBlur(c));blur.setEnabled(Build.VERSION.SDK_INT>=31);
   Switch expandedBlur=toggle("Blur extended panel","blur_extended_panel",Ui.extendedBlur(c));expandedBlur.setEnabled(Build.VERSION.SDK_INT>=31);
-  addView(Ui.text(c,"Choose blur for either panel or both. Area size controls the space around each panel; 0 keeps blur tight to the panel. Strength controls softness.",12,Ui.muted(c)));
-  range("Panel blur area size","blur_panel_area",BlurAreaGeometry.area(MixerService.prefs(c).getInt("blur_panel_area",0)),0,32," dp");
+  addView(Ui.text(c,"Choose blur for either panel or both. Negative area sizes make blur smaller inside the panel; 0 matches its bounds, and positive sizes add space around it. Controls keep their size. Strength controls softness.",12,Ui.muted(c)));
+  range("Panel blur area size","blur_panel_area",BlurAreaGeometry.area(MixerService.prefs(c).getInt("blur_panel_area",0)),-32,32," dp");
   range("Panel blur strength","blur_panel_radius",Ui.blurRadius(c,false),0,80," dp");
-  range("Extended panel blur area size","blur_extended_area",BlurAreaGeometry.area(MixerService.prefs(c).getInt("blur_extended_area",0)),0,32," dp");
+  range("Extended panel blur area size","blur_extended_area",BlurAreaGeometry.area(MixerService.prefs(c).getInt("blur_extended_area",0)),-32,32," dp");
   range("Extended panel blur strength","blur_extended_radius",Ui.blurRadius(c,true),0,80," dp");
   toggle("Animate blur","blur_animation",true);
   addView(Ui.button(c,"Preview panel blur",()->previewEffects(false)));
