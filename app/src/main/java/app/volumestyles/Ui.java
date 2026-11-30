@@ -12,6 +12,7 @@ final class Ui {
  static final String[] APP_THEMES={"System","Light","Dark","Pure Black","Nothing"};
  static final class PanelContext extends ContextWrapper {
   final int previewStyle;
+  final BlurPreview blurPreview=new BlurPreview();
   PanelContext(Context base){this(base,-1);}
   PanelContext(Context base,int style){super(base);previewStyle=style;}
  }
@@ -35,7 +36,10 @@ final class Ui {
  static boolean monet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("monet",true);}
  static boolean panelBlur(Context c){SharedPreferences p=MixerService.prefs(c);return p.getBoolean("blur_panel",p.getBoolean("background_blur",false)&&!p.getBoolean("blur_expanded_only",false));}
  static boolean extendedBlur(Context c){SharedPreferences p=MixerService.prefs(c);return p.getBoolean("blur_extended_panel",p.getBoolean("background_blur",false));}
- static boolean blurRequested(Context c,boolean expanded){return BlurOptions.enabled(panelBlur(c),extendedBlur(c),expanded);}
+ static boolean blurRequested(Context c,boolean expanded){return c instanceof PanelContext&&((PanelContext)c).blurPreview.requests(expanded)||BlurOptions.enabled(panelBlur(c),extendedBlur(c),expanded);}
+ static void previewBlur(Context c,boolean expanded,boolean dragging){if(c instanceof PanelContext)((PanelContext)c).blurPreview.start(expanded,dragging);}
+ static void clearBlurPreview(Context c){if(c instanceof PanelContext)((PanelContext)c).blurPreview.clear();}
+ static boolean adjustingBlur(Context c){return c instanceof PanelContext&&((PanelContext)c).blurPreview.adjusting;}
  static int blurRadius(Context c,boolean expanded){SharedPreferences p=MixerService.prefs(c);return BlurOptions.radius(p.getInt(expanded?"blur_extended_radius":"blur_panel_radius",p.getInt("blur_radius",16)));}
  static int savedBlurWidth(Context c,boolean expanded){SharedPreferences p=MixerService.prefs(c);return BlurWidthGeometry.width(p.getInt(expanded?"blur_extended_width":"blur_panel_width",p.getInt(expanded?"blur_extended_area":"blur_panel_area",0)));}
  static int blurWidth(Context c,boolean expanded){return blurRequested(c,expanded)&&blurRadius(c,expanded)>0?savedBlurWidth(c,expanded):0;}

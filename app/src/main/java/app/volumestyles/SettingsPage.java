@@ -15,6 +15,8 @@ final class SettingsPage extends LinearLayout {
  private void refreshBlurStatus(){if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),(Ui.panelBlur(c)&&Ui.blurRadius(c,false)>0)||(Ui.extendedBlur(c)&&Ui.blurRadius(c,true)>0)));}
  private void previewEffects(){if(MixerService.instance!=null)MixerService.instance.previewEffects();refreshBlurStatus();}
  private void previewEffects(boolean expanded){if(MixerService.instance!=null)MixerService.instance.previewEffects(expanded);refreshBlurStatus();}
+ private void previewBlur(boolean expanded,boolean dragging){if(MixerService.instance==null){if(!dragging)Toast.makeText(c,"Enable Stylish Volume to preview blur.",Toast.LENGTH_SHORT).show();return;}MixerService.instance.previewBlur(expanded,dragging);if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),Ui.blurRadius(c,expanded)>0)+" Preview is temporary; saved blur switches stay unchanged.");}
+ private void blurAction(String title,Runnable action){Button button=Ui.button(c,title,action);button.setGravity(Gravity.CENTER);button.setPadding(Ui.dp(c,12),0,Ui.dp(c,12),0);LayoutParams lp=new LayoutParams(-1,Ui.dp(c,56));lp.bottomMargin=Ui.dp(c,8);addView(button,lp);}
  SettingsPage(Context c,String page,Runnable changed){
   super(c);this.c=c;this.changed=changed;setOrientation(VERTICAL);
   switch(page){
@@ -49,8 +51,9 @@ final class SettingsPage extends LinearLayout {
   range("Extended panel blur width","blur_extended_width",Ui.savedBlurWidth(c,true),0,16," dp extra");
   range("Extended panel blur strength","blur_extended_radius",Ui.blurRadius(c,true),0,80," dp");
   toggle("Animate blur","blur_animation",true);
-  addView(Ui.button(c,"Preview panel blur",()->previewEffects(false)));
-  addView(Ui.button(c,"Preview extended panel blur",()->previewEffects(true)));
+  section("Blur preview","Preview either panel without changing the saved blur switches.");
+  blurAction("Preview compact panel",()->previewBlur(false,false));
+  blurAction("Preview extended panel",()->previewBlur(true,false));
   blurStatus=Ui.text(c,"",12,Ui.muted(c));addView(blurStatus);refreshBlurStatus();
  }
  private void layout(){
@@ -110,9 +113,9 @@ final class SettingsPage extends LinearLayout {
   TextView label=Ui.text(c,name+": "+selected+unit,14,Ui.text(c));addView(label);SeekBar slider=new SeekBar(c);slider.setMax(max-min);slider.setProgress(Math.max(0,Math.min(max-min,selected-min)));slider.setContentDescription(name);
   slider.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));slider.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));
   slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-   public void onProgressChanged(SeekBar b,int n,boolean user){label.setText(name+": "+(n+min)+unit);if(user){MixerService.prefs(c).edit().putInt(key,n+min).apply();if(BlurOptions.control(key)){previewEffects(BlurOptions.extendedControl(key));}else if(MixerService.instance!=null)MixerService.instance.keepPreview();}}
-   public void onStartTrackingTouch(SeekBar b){if(BlurOptions.control(key))previewEffects(BlurOptions.extendedControl(key));}
-   public void onStopTrackingTouch(SeekBar b){Haptics.tap(c);if(BlurOptions.control(key)){previewEffects(BlurOptions.extendedControl(key));return;}changed.run();}
+   public void onProgressChanged(SeekBar b,int n,boolean user){label.setText(name+": "+(n+min)+unit);if(user){MixerService.prefs(c).edit().putInt(key,n+min).apply();if(BlurOptions.control(key)){previewBlur(BlurOptions.extendedControl(key),true);}else if(MixerService.instance!=null)MixerService.instance.keepPreview();}}
+   public void onStartTrackingTouch(SeekBar b){if(BlurOptions.control(key))previewBlur(BlurOptions.extendedControl(key),true);}
+   public void onStopTrackingTouch(SeekBar b){Haptics.tap(c);if(BlurOptions.control(key)){previewBlur(BlurOptions.extendedControl(key),false);return;}changed.run();}
   });addView(slider,new LayoutParams(-1,Ui.dp(c,48)));Ui.gap(this,12);
  }
 }

@@ -86,6 +86,7 @@ public final class MixerService extends Service {
         activeTracker.remember("a:"+prefs(this).getString("last_audio_package",""));
         activeTracker.remember("a:"+prefs(this).getString("recent_audio_package",""));
         overlayContext=Build.VERSION.SDK_INT>=30?createDisplayContext(getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,null):this;
+        overlayContext=Ui.panel(overlayContext);
         windows=overlayContext.getSystemService(WindowManager.class);
         getSystemService(DisplayManager.class).registerDisplayListener(displayListener,main);
         if(Build.VERSION.SDK_INT>=31)windows.addCrossWindowBlurEnabledListener(blurChanged);
@@ -242,8 +243,11 @@ public final class MixerService extends Service {
     }
 
     public void show() {
+        Ui.clearBlurPreview(overlayContext);showPanel();
+    }
+    private void showPanel() {
         if (!prefs(this).getBoolean("enabled",false)||!Settings.canDrawOverlays(this)) return;
-        if (panel != null) { panel.update(); extend(); return; }
+        if (panel != null) { panel.refreshSurface();panel.update();refreshPanelLayout();extend();return; }
         panel = new PanelView(overlayContext, true);
         panelWindow = new ScrollView(overlayContext) {
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
@@ -287,9 +291,10 @@ public final class MixerService extends Service {
     public void rebuildPanel() { if(panel!=null) { panel.reload(); refreshPanelLayout(); extend(); } }
     public void resizePanel() { refreshPanelLayout(); extend(); }
     public boolean blurAvailable(){return Build.VERSION.SDK_INT>=31&&windows.isCrossWindowBlurEnabled();}
-    public void previewEffects(){previewPanelEffects(null);}
-    public void previewEffects(boolean expanded){previewPanelEffects(expanded);}
-    private void previewPanelEffects(Boolean target){if(panel==null)show();if(panel!=null){if(target!=null)panel.previewExpanded(target);else if(!Ui.panelBlur(overlayContext)&&Ui.extendedBlur(overlayContext))panel.previewExpanded(true);panel.refreshSurface();refreshPanelLayout();extend();}}
+    public void previewEffects(){Ui.clearBlurPreview(overlayContext);previewPanelEffects(null);}
+    public void previewEffects(boolean expanded){Ui.clearBlurPreview(overlayContext);previewPanelEffects(expanded);}
+    public void previewBlur(boolean expanded,boolean dragging){Ui.previewBlur(overlayContext,expanded,dragging);previewPanelEffects(expanded);}
+    private void previewPanelEffects(Boolean target){if(panel==null)showPanel();if(panel!=null){if(target!=null)panel.previewExpanded(target);else if(!Ui.panelBlur(overlayContext)&&Ui.extendedBlur(overlayContext))panel.previewExpanded(true);panel.refreshSurface();refreshPanelLayout();extend();}}
     public void keepPreview(){if(panel!=null){refreshPanelLayout();extend();}}
     private void refreshPanelLayout() {
         if(panel==null||panelWindow==null||overlayWindow==null)return;
@@ -297,6 +302,7 @@ public final class MixerService extends Service {
     }
     public void extend() { main.removeCallbacks(hidePanel); main.postDelayed(hidePanel, 8000); }
     public void hide() {
+        Ui.clearBlurPreview(overlayContext);
         main.removeCallbacks(hidePanel);
         OverlayPanelWindow old=overlayWindow;overlayWindow=null;panel=null;panelWindow=null;
         if(old!=null){closingWindows.add(old);old.dismiss(!closing);}

@@ -63,15 +63,16 @@ final class OverlayPanelWindow {
   int level=Ui.blurRadius(c,extended);
   int nextRadius=BlurOptions.targetRadius(requested,available,level,c.getResources().getDisplayMetrics().density);
   int nextAlpha=BlurOptions.surfaceAlpha(requested,available,level);
-  if(nextRadius==targetRadius&&nextAlpha==targetAlpha){if(surfaceTint!=Ui.card(c))apply(radius,alpha);return;}
+  if(nextRadius==targetRadius&&nextAlpha==targetAlpha){if(Ui.adjustingBlur(c)){cancelAnimation();apply(nextRadius,nextAlpha);}else if(surfaceTint!=Ui.card(c))apply(radius,alpha);return;}
   targetRadius=nextRadius;targetAlpha=nextAlpha;
   transition(nextRadius,nextAlpha,canAnimate(),null);
  }
- private boolean canAnimate(){return Motion.enabled(c)&&MixerService.prefs(c).getBoolean("blur_animation",true);}
+ private boolean canAnimate(){return !Ui.adjustingBlur(c)&&Motion.enabled(c)&&MixerService.prefs(c).getBoolean("blur_animation",true);}
  private void apply(float value,float opacity){
   radius=value;alpha=opacity;
   surfaceTint=Ui.card(c);surface.setColor((Math.round(opacity)<<24)|(surfaceTint&0x00FFFFFF));
   if(Build.VERSION.SDK_INT>=31)backdropWindow.setBackgroundBlurRadius(Math.round(value));
+  backdropWindow.getDecorView().invalidate();
  }
  private void cancelAnimation(){if(animation!=null){animation.removeAllListeners();animation.cancel();animation=null;}}
  private void transition(float toRadius,float toAlpha,boolean animate,Runnable finished){
