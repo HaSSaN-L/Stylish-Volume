@@ -39,9 +39,10 @@ final class OverlayPanelWindow {
  }
  void effect(){
   if(dismissing)return;
-  boolean requested=Ui.blurRequested(c,expanded.getAsBoolean());
+  boolean extended=expanded.getAsBoolean();boolean requested=Ui.blurRequested(c,extended);
+  surface.setCornerRadius(Ui.dp(c,Ui.panelRadius(c))+content.getPaddingLeft());
   boolean available=Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
-  int level=BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16));
+  int level=Ui.blurRadius(c,extended);
   int nextRadius=BlurOptions.targetRadius(requested,available,level,c.getResources().getDisplayMetrics().density);
   int nextAlpha=BlurOptions.surfaceAlpha(requested,available,level);
   if(nextRadius==targetRadius&&nextAlpha==targetAlpha){if(surfaceTint!=Ui.card(c))apply(radius,alpha);return;}

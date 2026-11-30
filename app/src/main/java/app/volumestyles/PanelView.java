@@ -29,7 +29,7 @@ final class PanelView extends LinearLayout {
  void reload(){if(!dragging)render();}
  private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
  void previewExpanded(boolean value){if(expanded!=value){expanded=value;render();}}
- void refreshSurface(){boolean localBlur=floating&&Ui.blurRequested(c,expanded);setBackground(!localBlur&&(!floating||(expanded&&MixerService.prefs(c).getBoolean("expanded_background",true)))?Ui.panelBackground(c):null);}
+ void refreshSurface(){boolean localBlur=floating&&Ui.blurRequested(c,expanded)&&Ui.blurRadius(c,expanded)>0;setBackground(!localBlur&&(!floating||(expanded&&MixerService.prefs(c).getBoolean("expanded_background",true)))?Ui.panelBackground(c):null);}
  private void render(){
   renderedPalette=Ui.panelPalette(c);
   removeAllViews();streamSliders.clear();streamValues.clear();streamRanges.clear();appSliders.clear();appValues.clear();modeButtons.clear();compactMode=null;signature="";
@@ -75,7 +75,7 @@ final class PanelView extends LinearLayout {
     contents.addView(apps);
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
-     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,254);
+     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,254)-2*Ui.blurPadding(c,expanded);
      body.addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,48),maxHeight))));
     }else body.addView(contents);
    }

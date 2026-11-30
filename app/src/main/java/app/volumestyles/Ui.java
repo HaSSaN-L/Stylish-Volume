@@ -36,6 +36,9 @@ final class Ui {
  static boolean panelBlur(Context c){SharedPreferences p=MixerService.prefs(c);return p.getBoolean("blur_panel",p.getBoolean("background_blur",false)&&!p.getBoolean("blur_expanded_only",false));}
  static boolean extendedBlur(Context c){SharedPreferences p=MixerService.prefs(c);return p.getBoolean("blur_extended_panel",p.getBoolean("background_blur",false));}
  static boolean blurRequested(Context c,boolean expanded){return BlurOptions.enabled(panelBlur(c),extendedBlur(c),expanded);}
+ static int blurRadius(Context c,boolean expanded){SharedPreferences p=MixerService.prefs(c);return BlurOptions.radius(p.getInt(expanded?"blur_extended_radius":"blur_panel_radius",p.getInt("blur_radius",16)));}
+ static int blurArea(Context c,boolean expanded){return blurRequested(c,expanded)&&blurRadius(c,expanded)>0?BlurAreaGeometry.area(MixerService.prefs(c).getInt(expanded?"blur_extended_area":"blur_panel_area",0)):0;}
+ static int blurPadding(Context c,boolean expanded){PanelViewport v=PanelViewport.read(c);int gap=PanelViewport.horizontalInset(dp(c,PanelOptions.inset(c)),v.width(),dp(c,48));int width=PanelOptions.fitWidth(dp(c,PanelOptions.width(c,expanded)),v.width(),gap);return BlurAreaGeometry.padding(dp(c,blurArea(c,expanded)),v.width()-2*gap,v.height()-dp(c,12),width,dp(c,96));}
  static boolean panelLight(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||PanelColors.neutralStyle(style(c)))return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
  static int sys(Context c,int l,int d){return c.getColor(panelLight(c)?l:d);}
  static int panelbg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);if(PanelColors.neutralStyle(style(c)))return panelLight(c)?0xFFF4F4F4:0xFF141414;return Color.parseColor(panelLight(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}
@@ -53,7 +56,7 @@ final class Ui {
  }
  static GradientDrawable panelBackground(Context c){
   if(style(c)==9){
-   boolean blur=Build.VERSION.SDK_INT>=31&&blurRequested(c,true)&&c.getSystemService(android.view.WindowManager.class).isCrossWindowBlurEnabled();
+   boolean blur=Build.VERSION.SDK_INT>=31&&blurRequested(c,true)&&blurRadius(c,true)>0&&c.getSystemService(android.view.WindowManager.class).isCrossWindowBlurEnabled();
    PanelColors colors=panelColors(c,9);GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,monet(c)?new int[]{PanelColors.alpha(colors.glassTop,blur?160:239),PanelColors.alpha(colors.glassBottom,blur?144:239)}:blur?new int[]{0xA0828790,0x90717680}:new int[]{0xEF555A63,0xEF41464E});
    glass.setCornerRadius(dp(c,18));glass.setStroke(dp(c,1),0x55FFFFFF);return glass;
   }

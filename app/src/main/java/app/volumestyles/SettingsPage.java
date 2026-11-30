@@ -12,7 +12,7 @@ final class SettingsPage extends LinearLayout {
  private final java.util.function.Consumer<Boolean> blurListener=enabled->post(this::refreshBlurStatus);
  @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(Build.VERSION.SDK_INT>=31&&blurStatus!=null)c.getSystemService(WindowManager.class).addCrossWindowBlurEnabledListener(blurListener);}
  @Override protected void onDetachedFromWindow(){if(Build.VERSION.SDK_INT>=31&&blurStatus!=null)c.getSystemService(WindowManager.class).removeCrossWindowBlurEnabledListener(blurListener);super.onDetachedFromWindow();}
- private void refreshBlurStatus(){if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),Ui.panelBlur(c)||Ui.extendedBlur(c)));}
+ private void refreshBlurStatus(){if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),(Ui.panelBlur(c)&&Ui.blurRadius(c,false)>0)||(Ui.extendedBlur(c)&&Ui.blurRadius(c,true)>0)));}
  private void previewEffects(){if(MixerService.instance!=null)MixerService.instance.previewEffects();refreshBlurStatus();}
  private void previewEffects(boolean expanded){if(MixerService.instance!=null)MixerService.instance.previewEffects(expanded);refreshBlurStatus();}
  SettingsPage(Context c,String page,Runnable changed){
@@ -43,10 +43,14 @@ final class SettingsPage extends LinearLayout {
   section("Blur around the panel","Optional blur inside the rounded slider panel only. The rest of the screen stays clear. Android 12+ and device support are required.");
   Switch blur=toggle("Blur panel","blur_panel",Ui.panelBlur(c));blur.setEnabled(Build.VERSION.SDK_INT>=31);
   Switch expandedBlur=toggle("Blur extended panel","blur_extended_panel",Ui.extendedBlur(c));expandedBlur.setEnabled(Build.VERSION.SDK_INT>=31);
-  addView(Ui.text(c,"Choose blur for the compact panel, extended panel, or both. Each switch works independently; strength and animation apply to both.",12,Ui.muted(c)));
+  addView(Ui.text(c,"Choose blur for either panel or both. Area size controls the space around each panel; 0 keeps blur tight to the panel. Strength controls softness.",12,Ui.muted(c)));
+  range("Panel blur area size","blur_panel_area",BlurAreaGeometry.area(MixerService.prefs(c).getInt("blur_panel_area",0)),0,32," dp");
+  range("Panel blur strength","blur_panel_radius",Ui.blurRadius(c,false),0,80," dp");
+  range("Extended panel blur area size","blur_extended_area",BlurAreaGeometry.area(MixerService.prefs(c).getInt("blur_extended_area",0)),0,32," dp");
+  range("Extended panel blur strength","blur_extended_radius",Ui.blurRadius(c,true),0,80," dp");
   toggle("Animate blur","blur_animation",true);
-  range("Blur strength","blur_radius",BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16)),0,80," dp");
-  addView(Ui.button(c,"Preview blur while adjusting",this::previewEffects));
+  addView(Ui.button(c,"Preview panel blur",()->previewEffects(false)));
+  addView(Ui.button(c,"Preview extended panel blur",()->previewEffects(true)));
   blurStatus=Ui.text(c,"",12,Ui.muted(c));addView(blurStatus);refreshBlurStatus();
  }
  private void layout(){
@@ -106,9 +110,9 @@ final class SettingsPage extends LinearLayout {
   TextView label=Ui.text(c,name+": "+selected+unit,14,Ui.text(c));addView(label);SeekBar slider=new SeekBar(c);slider.setMax(max-min);slider.setProgress(Math.max(0,Math.min(max-min,selected-min)));slider.setContentDescription(name);
   slider.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));slider.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));
   slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-   public void onProgressChanged(SeekBar b,int n,boolean user){label.setText(name+": "+(n+min)+unit);if(user){MixerService.prefs(c).edit().putInt(key,n+min).apply();if(MixerService.instance!=null)MixerService.instance.keepPreview();if(key.equals("blur_radius"))refreshBlurStatus();}}
-   public void onStartTrackingTouch(SeekBar b){if(key.equals("blur_radius"))previewEffects();}
-   public void onStopTrackingTouch(SeekBar b){Haptics.tap(c);if(key.equals("blur_radius")){previewEffects();return;}changed.run();}
+   public void onProgressChanged(SeekBar b,int n,boolean user){label.setText(name+": "+(n+min)+unit);if(user){MixerService.prefs(c).edit().putInt(key,n+min).apply();if(BlurOptions.control(key)){previewEffects(BlurOptions.extendedControl(key));}else if(MixerService.instance!=null)MixerService.instance.keepPreview();}}
+   public void onStartTrackingTouch(SeekBar b){if(BlurOptions.control(key))previewEffects(BlurOptions.extendedControl(key));}
+   public void onStopTrackingTouch(SeekBar b){Haptics.tap(c);if(BlurOptions.control(key)){previewEffects(BlurOptions.extendedControl(key));return;}changed.run();}
   });addView(slider,new LayoutParams(-1,Ui.dp(c,48)));Ui.gap(this,12);
  }
 }

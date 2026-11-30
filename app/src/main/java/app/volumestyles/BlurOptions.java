@@ -1,6 +1,8 @@
 package app.volumestyles;
 final class BlurOptions {
  static boolean enabled(boolean panel,boolean extended,boolean expanded){return expanded?extended:panel;}
+ static boolean control(String key){return key.equals("blur_panel_radius")||key.equals("blur_extended_radius")||key.equals("blur_panel_area")||key.equals("blur_extended_area");}
+ static boolean extendedControl(String key){return key.startsWith("blur_extended_");}
  static int radius(int saved){return Math.max(0,Math.min(80,saved));}
  static int targetRadius(boolean requested,boolean supported,int level,float density){return requested&&supported?Math.round(radius(level)*density):0;}
  static int surfaceAlpha(boolean requested,boolean supported,int level){return !requested||radius(level)==0?0:supported?76:205;}
