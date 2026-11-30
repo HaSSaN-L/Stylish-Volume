@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.8
+- Add separate compact and extended blur area sizes (0-32 dp around the panel) and strengths (0-80 dp softness).
+- Preserve previous blur strength for both states and default extra area to zero. Each control previews its matching panel.
+- Fit extra blur space inside safe screen bounds while retaining control width and adapting track height. Tap the surrounding blur to dismiss.
+- Zero strength removes extra blur space for that state and respects the expanded background setting.
+
 ## 0.8.7
 - Replace blur scope controls with independent Blur panel and Blur extended panel switches. Either or both can be enabled; preserve existing choices and preview the matching state.
 - Add optional Per-app volume in Volume controls. Disable app detection and controls, restore applied player gains, and retain saved app levels while keeping system sliders available.
