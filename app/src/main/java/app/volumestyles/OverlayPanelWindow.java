@@ -3,6 +3,7 @@ import android.animation.*;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
@@ -10,6 +11,7 @@ import android.view.*;
 import android.view.animation.DecelerateInterpolator;
 import java.util.function.Consumer;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /** Separate visual and control windows let blur shrink without clipping any controls. */
 final class OverlayPanelWindow {
@@ -19,8 +21,11 @@ final class OverlayPanelWindow {
  private ValueAnimator animation;private float radius,alpha;private int targetRadius=-1,targetAlpha=-1;
  private boolean dismissing;private int surfaceTint;
  private final BooleanSupplier expanded;
- OverlayPanelWindow(Context c,View content,BooleanSupplier expanded,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
-  this.c=Ui.panel(c);this.content=content;this.expanded=expanded;
+ private final Supplier<Rect> blurBounds;private int visualX=Integer.MIN_VALUE,visualY,visualWidth,visualHeight;
+ private final ViewTreeObserver.OnPreDrawListener followBounds=this::followBackdrop;
+ private boolean followBackdrop(){if(dialog.isShowing()&&!dismissing)placeBackdrop(window.getAttributes());return true;}
+ OverlayPanelWindow(Context c,View content,BooleanSupplier expanded,Supplier<Rect> blurBounds,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
+  this.c=Ui.panel(c);this.content=content;this.expanded=expanded;this.blurBounds=blurBounds;
   backdrop=new Dialog(c,R.style.VolumeOverlay);backdrop.setCancelable(false);
   backdropWindow=backdrop.getWindow();backdropWindow.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);backdropWindow.setFormat(PixelFormat.TRANSLUCENT);
   View blank=new View(c);blank.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);backdrop.setContentView(blank);
@@ -30,7 +35,7 @@ final class OverlayPanelWindow {
    @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){outside.run();return true;}return super.onTouchEvent(e);}
   };
   dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(true);
-  dialog.setOnDismissListener(d->{cancelAnimation();backdrop.dismiss();dismissed.accept(this);});
+  dialog.setOnDismissListener(d->{cancelAnimation();if(content.getViewTreeObserver().isAlive())content.getViewTreeObserver().removeOnPreDrawListener(followBounds);backdrop.dismiss();dismissed.accept(this);});
   window=dialog.getWindow();window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);window.setFormat(PixelFormat.TRANSLUCENT);
   window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
   window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
@@ -40,11 +45,12 @@ final class OverlayPanelWindow {
  WindowManager.LayoutParams attributes(){return window.getAttributes();}
  private void placeBackdrop(WindowManager.LayoutParams layout){
   WindowManager.LayoutParams visual=new WindowManager.LayoutParams();visual.copyFrom(layout);
+  Rect borders=blurBounds.get();if(content.isLaidOut()&&content.getWidth()==layout.width&&borders.left<borders.right){int extra=content.getPaddingLeft();int left=BlurWidthGeometry.left(borders.left,extra,layout.width),right=BlurWidthGeometry.right(borders.right,extra,left,layout.width);visual.x+=left;visual.width=right-left;}
   visual.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
   visual.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);visual.dimAmount=0;
-  backdropWindow.setAttributes(visual);
+  if(visual.x!=visualX||visual.y!=visualY||visual.width!=visualWidth||visual.height!=visualHeight){visualX=visual.x;visualY=visual.y;visualWidth=visual.width;visualHeight=visual.height;backdropWindow.setAttributes(visual);}
  }
- void show(WindowManager.LayoutParams layout){placeBackdrop(layout);backdrop.show();placeBackdrop(layout);window.setAttributes(layout);dialog.show();window.setAttributes(layout);effect();}
+ void show(WindowManager.LayoutParams layout){placeBackdrop(layout);backdrop.show();visualX=Integer.MIN_VALUE;placeBackdrop(layout);window.setAttributes(layout);dialog.show();window.setAttributes(layout);content.getViewTreeObserver().addOnPreDrawListener(followBounds);effect();}
  void update(WindowManager.LayoutParams layout){
   layout.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);layout.dimAmount=0;
   placeBackdrop(layout);window.setAttributes(layout);effect();

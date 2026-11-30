@@ -256,7 +256,7 @@ public final class MixerService extends Service {
         panelWindow.setVerticalScrollBarEnabled(false);
         panelWindow.addView(panel, new ScrollView.LayoutParams(-1,-2));
         try {
-            overlayWindow=new OverlayPanelWindow(overlayContext,panelWindow,panel::expanded,this::hide,closed->{
+            overlayWindow=new OverlayPanelWindow(overlayContext,panelWindow,panel::expanded,panel::blurBounds,this::hide,closed->{
                 closingWindows.remove(closed);
                 if(overlayWindow==closed){overlayWindow=null;panel=null;panelWindow=null;main.removeCallbacks(hidePanel);}
             });

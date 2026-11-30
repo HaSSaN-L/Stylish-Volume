@@ -26,6 +26,7 @@ final class StyleSlider extends View {
  StyleSlider(Context c,boolean v){super(c);vertical=v;setFocusable(true);setClickable(true);}
  StyleSlider(Context c,boolean v,int style){this(Ui.preview(c,style),v);previewStyle=style;setFocusable(false);setClickable(false);}
  void stream(int value){stream=value;}
+ int blurInset(){SliderGeometry g=SliderGeometry.of(Ui.style(getContext()));return vertical?BlurWidthGeometry.faceInset(getWidth(),Ui.dp(getContext(),g.line?14:g.thickness)):Ui.dp(getContext(),g.line?2:g.dots?6:Ui.style(getContext())==9?9:10);}
  void zeroMutes(boolean value){zeroMutes=value;}
  void listener(Listener l){listener=l;} void max(int n){max=Math.max(1,n);} int max(){return max;} void progress(int n){set(n,false);}
  private void set(int n,boolean user){n=Math.max(0,Math.min(max,n));boolean changed=n!=progress;if(!changed)return;if(changed&&user)Haptics.tick(getContext(),n==0||n==max);progress=n;invalidate();if(listener!=null)listener.changed(n,user);if(user)sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);}

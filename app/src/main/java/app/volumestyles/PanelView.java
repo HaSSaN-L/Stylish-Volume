@@ -1,6 +1,7 @@
 package app.volumestyles;
 import android.content.Context;
 import android.media.AudioManager;
+import android.graphics.Rect;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -26,6 +27,12 @@ final class PanelView extends LinearLayout {
   setOrientation(VERTICAL);setElevation(0);render();
  }
  boolean expanded(){return expanded;}
+ Rect blurBounds(){Rect out=new Rect(getWidth(),0,0,getHeight());collectBlurBounds(this,out);if(out.left>=out.right)out.set(0,0,getWidth(),getHeight());else{int border=Ui.dp(c,2);out.left=Math.max(0,out.left-border);out.right=Math.min(getWidth(),out.right+border);}if(getParent() instanceof ViewGroup)((ViewGroup)getParent()).offsetDescendantRectToMyCoords(this,out);return out;}
+ private void collectBlurBounds(View view,Rect out){
+  if(view.getVisibility()!=VISIBLE)return;
+  if(view instanceof StyleSlider||view instanceof PanelActionButton||view instanceof ImageView){Rect visible=new Rect();if(view.getLocalVisibleRect(visible)){int inset=view instanceof StyleSlider?((StyleSlider)view).blurInset():view instanceof PanelActionButton?((PanelActionButton)view).blurInset():0;visible.left=Math.max(visible.left,inset);visible.right=Math.min(visible.right,view.getWidth()-inset);if(visible.left<visible.right){offsetDescendantRectToMyCoords(view,visible);out.left=Math.min(out.left,visible.left);out.right=Math.max(out.right,visible.right);}}}
+  if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)collectBlurBounds(group.getChildAt(i),out);}
+ }
  void reload(){if(!dragging)render();}
  private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
  void previewExpanded(boolean value){if(expanded!=value){expanded=value;render();}}

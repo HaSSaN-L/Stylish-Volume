@@ -14,6 +14,7 @@ final class PanelActionButton extends View {
  private final Typeface font=Typeface.create("sans-serif",Typeface.NORMAL);
  private int icon;private boolean selected;private final String label;
  private int previousIcon;private float modeProgress=1;private ValueAnimator modeAnimation;
+ int blurInset(){paint.setTextSize(Ui.dp(getContext(),11));paint.setTypeface(font);int face=Math.max(Ui.dp(getContext(),ButtonFrame.of(Ui.style(getContext())).width),Math.round(paint.measureText(label)));return BlurWidthGeometry.faceInset(getWidth(),face);}
  PanelActionButton(Context c,int icon,String label,Runnable action){
   super(c);this.icon=icon;this.label=label;setClickable(true);setFocusable(true);setContentDescription(label);
   setOnClickListener(v->{Haptics.tap(c);action.run();});

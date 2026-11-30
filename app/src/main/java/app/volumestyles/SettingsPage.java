@@ -43,10 +43,10 @@ final class SettingsPage extends LinearLayout {
   section("Blur around the panel","Optional blur inside the rounded slider panel only. The rest of the screen stays clear. Android 12+ and device support are required.");
   Switch blur=toggle("Blur panel","blur_panel",Ui.panelBlur(c));blur.setEnabled(Build.VERSION.SDK_INT>=31);
   Switch expandedBlur=toggle("Blur extended panel","blur_extended_panel",Ui.extendedBlur(c));expandedBlur.setEnabled(Build.VERSION.SDK_INT>=31);
-  addView(Ui.text(c,"Blur width changes only the left and right edges. Minimum width follows the panel and icon borders; extra width adds space on each side. Height and controls stay the same. Strength controls softness.",12,Ui.muted(c)));
-  range("Panel blur width","blur_panel_width",Ui.savedBlurWidth(c,false),0,32," dp extra");
+  addView(Ui.text(c,"Blur width changes only the left and right edges. Minimum width follows the visible sliders and icon faces, without the empty layout gutters; extra width adds space on each side. Height and controls stay the same. Strength controls softness.",12,Ui.muted(c)));
+  range("Panel blur width","blur_panel_width",Ui.savedBlurWidth(c,false),0,16," dp extra");
   range("Panel blur strength","blur_panel_radius",Ui.blurRadius(c,false),0,80," dp");
-  range("Extended panel blur width","blur_extended_width",Ui.savedBlurWidth(c,true),0,32," dp extra");
+  range("Extended panel blur width","blur_extended_width",Ui.savedBlurWidth(c,true),0,16," dp extra");
   range("Extended panel blur strength","blur_extended_radius",Ui.blurRadius(c,true),0,80," dp");
   toggle("Animate blur","blur_animation",true);
   addView(Ui.button(c,"Preview panel blur",()->previewEffects(false)));
