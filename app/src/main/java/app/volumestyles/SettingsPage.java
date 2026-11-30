@@ -77,7 +77,7 @@ final class SettingsPage extends LinearLayout {
  private void feedback(){
   section("Haptic feedback","Follows your phone's touch-vibration setting.");
   toggle("Haptic feedback","haptics_enabled",MixerService.prefs(c).getInt("haptics",1)>0);
-  choice("Haptic intensity",new String[]{"Light","Strong"},MixerService.prefs(c).getInt("haptics",1)==2?1:0,i->{MixerService.prefs(c).edit().putInt("haptics",i+1).apply();Haptics.tap(c);});
+  choice("Haptic intensity",new String[]{"Light","Medium","Strong"},Haptics.choice(MixerService.prefs(c).getInt("haptics",1)),i->{MixerService.prefs(c).edit().putInt("haptics",Haptics.strength(i)).apply();Haptics.tap(c);});
   section("Motion","Subtle opening and expansion animation. Android's Remove animations setting is always respected.");
   toggle("Light animations","animations",true);
  }
