@@ -14,7 +14,7 @@ import java.util.function.BooleanSupplier;
 /** Separate visual and control windows let blur shrink without clipping any controls. */
 final class OverlayPanelWindow {
  private final Context c;private final Dialog dialog;private final Window window;private final View content;
- private final Dialog backdrop;private final Window backdropWindow;private int inset;
+ private final Dialog backdrop;private final Window backdropWindow;
  private final GradientDrawable surface=new GradientDrawable();
  private ValueAnimator animation;private float radius,alpha;private int targetRadius=-1,targetAlpha=-1;
  private boolean dismissing;private int surfaceTint;
@@ -40,8 +40,6 @@ final class OverlayPanelWindow {
  WindowManager.LayoutParams attributes(){return window.getAttributes();}
  private void placeBackdrop(WindowManager.LayoutParams layout){
   WindowManager.LayoutParams visual=new WindowManager.LayoutParams();visual.copyFrom(layout);
-  inset=BlurAreaGeometry.inset(Ui.dp(c,Ui.blurArea(c,expanded.getAsBoolean())),layout.width,layout.height,Ui.dp(c,8));
-  visual.x+=inset;visual.y+=inset;visual.width=Math.max(1,layout.width-2*inset);visual.height=Math.max(1,layout.height-2*inset);
   visual.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
   visual.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);visual.dimAmount=0;
   backdropWindow.setAttributes(visual);
@@ -54,7 +52,7 @@ final class OverlayPanelWindow {
  void effect(){
   if(dismissing)return;
   boolean extended=expanded.getAsBoolean();boolean requested=Ui.blurRequested(c,extended);
-  surface.setCornerRadius(Math.max(Ui.dp(c,4),Ui.dp(c,Ui.panelRadius(c))+content.getPaddingLeft()-inset));
+  surface.setCornerRadius(Ui.dp(c,Ui.panelRadius(c)));
   boolean available=Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
   int level=Ui.blurRadius(c,extended);
   int nextRadius=BlurOptions.targetRadius(requested,available,level,c.getResources().getDisplayMetrics().density);

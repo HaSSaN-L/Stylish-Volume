@@ -247,7 +247,7 @@ public final class MixerService extends Service {
         panel = new PanelView(overlayContext, true);
         panelWindow = new ScrollView(overlayContext) {
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
-                if (e.getAction() == MotionEvent.ACTION_OUTSIDE||BlurAreaGeometry.surround(e.getActionMasked(),e.getX(),e.getY(),getWidth(),getHeight(),getPaddingLeft())) { hide(); return true; }
+                if (e.getAction() == MotionEvent.ACTION_OUTSIDE||BlurWidthGeometry.surround(e.getActionMasked(),e.getX(),getWidth(),getPaddingLeft())) { hide(); return true; }
                 extend(); return super.dispatchTouchEvent(e);
             }
         };
@@ -274,7 +274,7 @@ public final class MixerService extends Service {
         layout.flags|=WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         if(Build.VERSION.SDK_INT>=30){layout.setFitInsetsTypes(0);layout.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;}
         else if(Build.VERSION.SDK_INT>=28)layout.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        int padding=Ui.blurPadding(overlayContext,panel.expanded());panelWindow.setPadding(padding,padding,padding,padding);
+        int padding=Ui.blurPadding(overlayContext,panel.expanded());panelWindow.setPadding(padding,0,padding,0);
         layout.width=PanelOptions.fitWidth(Ui.dp(overlayContext,PanelOptions.width(this,panel.expanded()))+padding*2,viewport.width(),gap);
         panelWindow.measure(View.MeasureSpec.makeMeasureSpec(layout.width,View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
@@ -289,7 +289,7 @@ public final class MixerService extends Service {
     public boolean blurAvailable(){return Build.VERSION.SDK_INT>=31&&windows.isCrossWindowBlurEnabled();}
     public void previewEffects(){previewPanelEffects(null);}
     public void previewEffects(boolean expanded){previewPanelEffects(expanded);}
-    private void previewPanelEffects(Boolean target){if(panel==null)show();if(panel!=null){if(target!=null)panel.previewExpanded(target);else if(!Ui.panelBlur(overlayContext)&&Ui.extendedBlur(overlayContext))panel.previewExpanded(true);if(panelWindow!=null&&panelWindow.getPaddingLeft()!=Ui.blurPadding(overlayContext,panel.expanded()))panel.reload();panel.refreshSurface();refreshPanelLayout();extend();}}
+    private void previewPanelEffects(Boolean target){if(panel==null)show();if(panel!=null){if(target!=null)panel.previewExpanded(target);else if(!Ui.panelBlur(overlayContext)&&Ui.extendedBlur(overlayContext))panel.previewExpanded(true);panel.refreshSurface();refreshPanelLayout();extend();}}
     public void keepPreview(){if(panel!=null){refreshPanelLayout();extend();}}
     private void refreshPanelLayout() {
         if(panel==null||panelWindow==null||overlayWindow==null)return;

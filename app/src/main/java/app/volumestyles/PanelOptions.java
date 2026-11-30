@@ -17,7 +17,7 @@ final class PanelOptions {
  }
  static int width(Context c,boolean expanded){return width(Ui.vertical(c),expanded,size(c));}
  static int length(Context c){int fallback=new int[]{112,144,176}[Math.max(0,Math.min(2,size(c)))];return clampLength(MixerService.prefs(c).getInt("vertical_length_dp",fallback));}
- static int adaptiveLength(Context c,boolean expanded){int height=PanelViewport.read(c).height()-Ui.dp(c,12)-2*Ui.blurPadding(c,expanded);int dp=(int)(height/c.getResources().getDisplayMetrics().density);return Math.min(length(c),PanelViewport.maxTrackDp(dp,expanded));}
+ static int adaptiveLength(Context c,boolean expanded){int height=PanelViewport.read(c).height()-Ui.dp(c,12);int dp=(int)(height/c.getResources().getDisplayMetrics().density);return Math.min(length(c),PanelViewport.maxTrackDp(dp,expanded));}
  static int clampLength(int value){return Math.max(96,Math.min(320,value));}
  static int fitWidth(int wanted,int screen,int margin){return Math.max(1,Math.min(wanted,screen-2*Math.max(0,margin)));}
  static int offset(int screen,int height,int percent,int margin){int room=Math.max(0,screen-height-2*margin);return margin+room*Math.max(0,Math.min(100,percent))/100;}

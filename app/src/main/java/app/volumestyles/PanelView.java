@@ -75,7 +75,7 @@ final class PanelView extends LinearLayout {
     contents.addView(apps);
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
-     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,254)-2*Ui.blurPadding(c,expanded);
+     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,254);
      body.addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,48),maxHeight))));
     }else body.addView(contents);
    }
