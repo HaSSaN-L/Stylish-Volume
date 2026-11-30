@@ -2,7 +2,7 @@
 
 A customizable Android volume panel with optional automatic per-app volume control.
 
-[Download v0.9.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9.2) · [Releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Download v0.9.2 APK](https://github.com/HaSSaN-L/Stylish-Volume/releases/download/v0.9.2/Stylish-Volume-0.9.2-debug.apk) · [Releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 Current version: **0.9.2 (beta)**.
 
