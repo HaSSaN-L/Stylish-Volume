@@ -17,6 +17,7 @@ final class PanelView extends LinearLayout {
  private final Map<Integer,StyleSlider> appSliders=new HashMap<>();
  private final Map<Integer,TextView> appValues=new HashMap<>();
  private String signature="";
+ private int displayedMain=-1;
  public PanelView(Context c){this(c,false);}
  PanelView(Context c,boolean floating){this(Ui.panel(c),floating,true);}
  private PanelView(Context c,boolean floating,boolean scoped){
@@ -30,7 +31,7 @@ final class PanelView extends LinearLayout {
  private void render(){
   removeAllViews();streamSliders.clear();streamValues.clear();appSliders.clear();appValues.clear();modeButtons.clear();compactMode=null;signature="";
   int p=Ui.dp(c,expanded?10:4);setPadding(p,p,p,p);refreshSurface();
-  int main=PanelOptions.main(c);
+  int main=PanelOptions.effectiveMain(c);displayedMain=main;
   if(expanded){
    LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
    top.addView(Ui.text(c,floating?"Volume":"Sound mixer",20,Ui.text(c)),new LayoutParams(0,-2,1));
@@ -42,7 +43,7 @@ final class PanelView extends LinearLayout {
    addView(modes);Ui.gap(this,8);
   }else if(!vertical){
    LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
-   top.addView(Ui.text(c,PanelOptions.LABELS[PanelOptions.index(c)],14,Ui.text(c)),new LayoutParams(0,-2,1));
+   top.addView(Ui.text(c,PanelOptions.label(main),14,Ui.text(c)),new LayoutParams(0,-2,1));
    PanelActionButton sound=new PanelActionButton(c,currentMode(),"",()->{SystemSound.cycle(c);update();extend();});
    compactMode=sound;
    sound.setContentDescription("Sound mode: "+SystemSound.mode(c)+". Tap to cycle Sound, Vibrate and Silent.");
@@ -126,6 +127,7 @@ final class PanelView extends LinearLayout {
  @Override public boolean dispatchTouchEvent(MotionEvent e){if(floating){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){if(MixerService.instance!=null)MixerService.instance.hide();return true;}extend();}return super.dispatchTouchEvent(e);}
  void update(){
   if(apps==null)return;
+  if(!dragging&&displayedMain!=PanelOptions.effectiveMain(c)){render();if(floating&&MixerService.instance!=null)MixerService.instance.resizePanel();return;}
   if(!dragging)for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
    int n=SystemSound.level(c,e.getKey());e.getValue().progress(n);streamValues.get(e.getKey()).setText(n+" / "+e.getValue().max());
   }
@@ -135,7 +137,7 @@ final class PanelView extends LinearLayout {
   MixerService service=MixerService.instance;
   List<MixerService.AppRow> rows=service==null||!service.ready?Collections.emptyList():service.rows;
   state.setText(service==null?"Enable the mixer to detect audio apps.":!service.ready?service.status:rows.isEmpty()?"Play media to detect apps.":"All playing apps and one recent app.");
-  int main=PanelOptions.main(c);
+  int main=displayedMain;
   List<String> candidates=new ArrayList<>();Map<String,MixerService.AppRow> appRows=new HashMap<>();
   for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))candidates.add("s:"+stream);
   for(MixerService.AppRow r:rows){String token="a:"+r.packageName;candidates.add(token);appRows.put(token,r);}

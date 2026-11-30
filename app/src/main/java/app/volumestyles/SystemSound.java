@@ -31,8 +31,8 @@ final class SystemSound {
  }
  static void step(Context c,int key){
   AudioManager a=c.getSystemService(AudioManager.class);
-  int before=a.getStreamVolume(PanelOptions.main(c));
-  try{a.adjustStreamVolume(PanelOptions.main(c),key==android.view.KeyEvent.KEYCODE_VOLUME_UP?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);if(before!=a.getStreamVolume(PanelOptions.main(c)))Haptics.tick(c,false);}
+  int before=a.getStreamVolume(PanelOptions.effectiveMain(c));
+  try{a.adjustStreamVolume(PanelOptions.effectiveMain(c),key==android.view.KeyEvent.KEYCODE_VOLUME_UP?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);if(before!=a.getStreamVolume(PanelOptions.effectiveMain(c)))Haptics.tick(c,false);}
   catch(SecurityException e){denied(c);}
  }
   private static long lastDenied;

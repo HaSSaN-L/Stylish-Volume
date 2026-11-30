@@ -49,6 +49,13 @@ public final class MixerService extends Service {
     private final Set<OverlayPanelWindow> closingWindows=new HashSet<>();
     private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(()->{if(panel!=null)panel.refreshSurface();refreshPanelLayout();});
     private final Runnable hidePanel = this::hide;
+    private boolean inCall;
+    private final Runnable callTick=new Runnable(){public void run(){if(closing)return;syncCallState();main.postDelayed(this,500);}};
+    private void syncCallState(){
+        boolean active=CallState.active(getSystemService(android.media.AudioManager.class).getMode());if(active==inCall)return;inCall=active;
+        if(panel!=null){panel.reload();refreshPanelLayout();}
+        if(active&&prefs(this).getBoolean("enabled",false)&&Settings.canDrawOverlays(this))show();
+    }
     private Shizuku.UserServiceArgs args;
     private final ServiceConnection connection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -94,6 +101,7 @@ public final class MixerService extends Service {
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
+        main.post(callTick);
     }
 
     private void bind() {

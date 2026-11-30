@@ -59,6 +59,7 @@ final class SettingsPage extends LinearLayout {
  private void controls(){
   section("Main volume control","This single slider appears before expanding and responds to your volume buttons. It stays first.");
   choice("Main control",PanelOptions.LABELS,PanelOptions.index(c),i->{MixerService.prefs(c).edit().putInt("main_stream",i).apply();changed.run();});
+  addView(Ui.text(c,"During a cellular or VoIP call, Call appears automatically as the main slider. Your selected main control returns after the call.",13,Ui.muted(c)));
   section("Extra system controls","Choose what appears when expanded. Some phones link ring and notification volume.");
   for(int i=0;i<PanelOptions.STREAMS.length;i++){
    final int stream=PanelOptions.STREAMS[i];boolean main=stream==PanelOptions.main(c);

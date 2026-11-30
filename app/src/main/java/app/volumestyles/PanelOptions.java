@@ -7,6 +7,8 @@ final class PanelOptions {
  static int streamAt(int i){return STREAMS[i>=0&&i<STREAMS.length?i:0];}
  static int index(Context c){int i=MixerService.prefs(c).getInt("main_stream",0);return i>=0&&i<STREAMS.length?i:0;}
  static int main(Context c){return streamAt(index(c));}
+ static int effectiveMain(Context c){return CallState.main(main(c),c.getSystemService(AudioManager.class).getMode());}
+ static String label(int stream){for(int i=0;i<STREAMS.length;i++)if(STREAMS[i]==stream)return LABELS[i];return "Media";}
  static int size(Context c){return MixerService.prefs(c).getInt("panel_size",0);}
  static int width(boolean vertical,boolean expanded){return width(vertical,expanded,0);}
  static int width(boolean vertical,boolean expanded,int size){

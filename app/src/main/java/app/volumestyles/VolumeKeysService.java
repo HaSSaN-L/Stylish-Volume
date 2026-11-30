@@ -13,7 +13,7 @@ public final class VolumeKeysService extends AccessibilityService {
  private int heldKey;
  private final Runnable repeat=new Runnable(){public void run(){if(heldKey==0||!canHandle()){stopRepeat();return;}step(heldKey);handler.postDelayed(this,75);}};
  @Override protected void onServiceConnected(){connected=true;}
- private boolean canHandle(){return MixerService.instance!=null&&MixerService.prefs(this).getBoolean("enabled",false)&&Settings.canDrawOverlays(this)&&getSystemService(AudioManager.class).getMode()==AudioManager.MODE_NORMAL&&getSystemService(PowerManager.class).isInteractive();}
+ private boolean canHandle(){return MixerService.instance!=null&&MixerService.prefs(this).getBoolean("enabled",false)&&Settings.canDrawOverlays(this)&&CallState.handleKeys(getSystemService(AudioManager.class).getMode())&&getSystemService(PowerManager.class).isInteractive();}
  private void step(int key){SystemSound.step(this,key);if(MixerService.instance!=null)MixerService.instance.show();}
  private void stopRepeat(){handler.removeCallbacks(repeat);heldKey=0;}
  @Override protected boolean onKeyEvent(KeyEvent e){
