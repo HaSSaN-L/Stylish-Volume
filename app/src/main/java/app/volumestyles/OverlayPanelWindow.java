@@ -1,0 +1,69 @@
+package app.volumestyles;
+import android.animation.*;
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.view.*;
+import android.view.animation.DecelerateInterpolator;
+import java.util.function.Consumer;
+
+/** A real floating Window is required for public, bounds-limited background blur. */
+final class OverlayPanelWindow {
+ private final Context c;private final Dialog dialog;private final Window window;private final View content;
+ private final GradientDrawable surface=new GradientDrawable();
+ private ValueAnimator animation;private float radius,alpha;private int targetRadius=-1,targetAlpha=-1;
+ private boolean dismissing;
+ OverlayPanelWindow(Context c,View content,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
+  this.c=Ui.panel(c);this.content=content;
+  dialog=new Dialog(c,R.style.VolumeOverlay){
+   @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){outside.run();return true;}return super.onTouchEvent(e);}
+  };
+  dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);
+  dialog.setOnDismissListener(d->{cancelAnimation();dismissed.accept(this);});
+  window=dialog.getWindow();window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);window.setFormat(PixelFormat.TRANSLUCENT);
+  window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+  window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+  surface.setCornerRadius(Ui.dp(c,Ui.panelRadius(this.c)));surface.setColor(0x00000000);window.setBackgroundDrawable(surface);
+  dialog.setContentView(content);window.getDecorView().setPadding(0,0,0,0);
+ }
+ WindowManager.LayoutParams attributes(){return window.getAttributes();}
+ void show(WindowManager.LayoutParams layout){window.setAttributes(layout);dialog.show();window.setAttributes(layout);effect();}
+ void update(WindowManager.LayoutParams layout){
+  layout.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);layout.dimAmount=0;
+  window.setAttributes(layout);effect();
+ }
+ void effect(){
+  if(dismissing)return;
+  boolean requested=MixerService.prefs(c).getBoolean("background_blur",false);
+  boolean available=Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();
+  int level=BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16));
+  int nextRadius=BlurOptions.targetRadius(requested,available,level,c.getResources().getDisplayMetrics().density);
+  int nextAlpha=BlurOptions.surfaceAlpha(requested,available,level);
+  if(nextRadius==targetRadius&&nextAlpha==targetAlpha)return;
+  targetRadius=nextRadius;targetAlpha=nextAlpha;
+  transition(nextRadius,nextAlpha,canAnimate(),null);
+ }
+ private boolean canAnimate(){return Motion.enabled(c)&&MixerService.prefs(c).getBoolean("blur_animation",true);}
+ private void apply(float value,float opacity){
+  radius=value;alpha=opacity;
+  surface.setColor((Math.round(opacity)<<24)|(Ui.card(c)&0x00FFFFFF));
+  if(Build.VERSION.SDK_INT>=31)window.setBackgroundBlurRadius(Math.round(value));
+ }
+ private void cancelAnimation(){if(animation!=null){animation.removeAllListeners();animation.cancel();animation=null;}}
+ private void transition(float toRadius,float toAlpha,boolean animate,Runnable finished){
+  cancelAnimation();
+  if(!animate){apply(toRadius,toAlpha);if(finished!=null)finished.run();return;}
+  float fromRadius=radius,fromAlpha=alpha;
+  animation=ValueAnimator.ofFloat(0,1);animation.setDuration(dismissing?120:180);animation.setInterpolator(new DecelerateInterpolator());
+  animation.addUpdateListener(a->{float f=(Float)a.getAnimatedValue();apply(BlurOptions.interpolate(fromRadius,toRadius,f),BlurOptions.interpolate(fromAlpha,toAlpha,f));});
+  animation.addListener(new AnimatorListenerAdapter(){@Override public void onAnimationEnd(Animator a){animation=null;if(finished!=null)finished.run();}});animation.start();
+ }
+ void dismiss(boolean animate){
+  if(dismissing&&!animate){cancelAnimation();apply(0,0);dialog.dismiss();return;}
+  dismissing=true;window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+  boolean smooth=animate&&canAnimate();if(smooth)content.animate().alpha(0).setDuration(120).start();
+  transition(0,0,smooth,dialog::dismiss);
+ }
+}

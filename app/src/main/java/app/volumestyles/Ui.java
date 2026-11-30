@@ -55,7 +55,7 @@ final class Ui {
   }
   return shape(c,style(c)==8?Color.rgb(29,29,29):card(c),panelRadius(c));
  }
- static int panelRadius(Context c){return style(c)==5?16:style(c)==3?24:26;}
+ static int panelRadius(Context c){return style(c)==9?18:style(c)==5?16:style(c)==3?24:26;}
  static boolean vertical(Context c){return MixerService.prefs(c).getBoolean("vertical_sliders",false);}
  static int palette(Context c){return bg(c)^accent(c)^card(c);}
  static GradientDrawable shape(Context c,int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,r));return d;}

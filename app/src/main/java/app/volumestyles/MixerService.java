@@ -32,6 +32,8 @@ public final class MixerService extends Service {
     private WindowManager windows;
     private PanelView panel;
     private ScrollView panelWindow;
+    private OverlayPanelWindow overlayWindow;
+    private final Set<OverlayPanelWindow> closingWindows=new HashSet<>();
     private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(()->{if(panel!=null)panel.refreshSurface();refreshPanelLayout();});
     private final Runnable hidePanel = this::hide;
     private Shizuku.UserServiceArgs args;
@@ -62,7 +64,7 @@ public final class MixerService extends Service {
         instance = this;
         activeTracker.remember("a:"+prefs(this).getString("last_audio_package",""));
         activeTracker.remember("a:"+prefs(this).getString("recent_audio_package",""));
-        windows = (WindowManager) getSystemService(WINDOW_SERVICE);
+        windows=(WindowManager)getSystemService(WINDOW_SERVICE);
         if(Build.VERSION.SDK_INT>=31)windows.addCrossWindowBlurEnabledListener(blurChanged);
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("mixer", "Automatic app mixer", NotificationManager.IMPORTANCE_LOW));
@@ -222,25 +224,19 @@ public final class MixerService extends Service {
         panelWindow.setOverScrollMode(View.OVER_SCROLL_NEVER);
         panelWindow.setVerticalScrollBarEnabled(false);
         panelWindow.addView(panel, new ScrollView.LayoutParams(-1,-2));
-        WindowManager.LayoutParams layout = new WindowManager.LayoutParams(1,1,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            PixelFormat.TRANSLUCENT);
-        place(layout);
-        try { windows.addView(panelWindow, layout); Motion.enter(panelWindow); extend(); }
-        catch (Exception e) { panel = null; panelWindow = null; Toast.makeText(this,"Allow display over other apps to show the panel",Toast.LENGTH_LONG).show(); }
+        try {
+            overlayWindow=new OverlayPanelWindow(this,panelWindow,this::hide,closed->{
+                closingWindows.remove(closed);
+                if(overlayWindow==closed){overlayWindow=null;panel=null;panelWindow=null;main.removeCallbacks(hidePanel);}
+            });
+            WindowManager.LayoutParams layout=overlayWindow.attributes();place(layout);overlayWindow.show(layout);
+            Motion.enter(panelWindow);extend();
+        }catch(Exception e){if(overlayWindow!=null)overlayWindow.dismiss(false);overlayWindow=null;panel=null;panelWindow=null;Toast.makeText(this,"Allow display over other apps to show the panel",Toast.LENGTH_LONG).show();}
     }
 
     private void place(WindowManager.LayoutParams layout) {
-        boolean requested=prefs(this).getBoolean("background_blur",false);
-        boolean blur=Build.VERSION.SDK_INT>=31&&requested&&windows.isCrossWindowBlurEnabled();
-        if(Build.VERSION.SDK_INT>=31){
-            if(blur){layout.flags|=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(Ui.dp(this,BlurOptions.radius(prefs(this).getInt("blur_radius",16))));}
-            else{layout.flags&=~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(0);}
-        }
-        // A stable dim fallback keeps contrast when Android suspends real blur.
-        if(requested){layout.flags|=WindowManager.LayoutParams.FLAG_DIM_BEHIND;layout.dimAmount=blur?.06f:.18f;}
-        else{layout.flags&=~WindowManager.LayoutParams.FLAG_DIM_BEHIND;layout.dimAmount=0;}
+        // Background blur belongs to the floating window bounds; never blur/dim the whole screen.
+        layout.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);layout.dimAmount=0;
         int screenWidth=getResources().getDisplayMetrics().widthPixels;
         int screenHeight=getResources().getDisplayMetrics().heightPixels;
         int gap=Ui.dp(this,PanelOptions.inset(this)),safe=Ui.dp(this,24);
@@ -259,20 +255,22 @@ public final class MixerService extends Service {
     public void previewEffects(){if(panel==null)show();else{panel.refreshSurface();refreshPanelLayout();extend();}}
     public void keepPreview(){if(panel!=null){refreshPanelLayout();extend();}}
     private void refreshPanelLayout() {
-        if(panel==null||panelWindow==null||panelWindow.getLayoutParams()==null)return;
-        WindowManager.LayoutParams layout=(WindowManager.LayoutParams)panelWindow.getLayoutParams();
-        place(layout);windows.updateViewLayout(panelWindow,layout);
+        if(panel==null||panelWindow==null||overlayWindow==null)return;
+        WindowManager.LayoutParams layout=overlayWindow.attributes();place(layout);overlayWindow.update(layout);
     }
     public void extend() { main.removeCallbacks(hidePanel); main.postDelayed(hidePanel, 8000); }
     public void hide() {
         main.removeCallbacks(hidePanel);
-        if (panel != null) { try { windows.removeView(panelWindow); } catch (Exception ignored) { } panel = null; panelWindow = null; }
+        OverlayPanelWindow old=overlayWindow;overlayWindow=null;panel=null;panelWindow=null;
+        if(old!=null){closingWindows.add(old);old.dismiss(!closing);}
     }
 
     @Override public void onDestroy() {
         closing = true; instance = null; ready = false;
         if(Build.VERSION.SDK_INT>=31)windows.removeCrossWindowBlurEnabledListener(blurChanged);
         main.removeCallbacksAndMessages(null); hide();
+        for(OverlayPanelWindow old:new ArrayList<>(closingWindows))old.dismiss(false);
+        closingWindows.clear();
         Shizuku.removeBinderReceivedListener(received); Shizuku.removeBinderDeadListener(dead);
         worker.execute(() -> {
             try { if (bridge != null) bridge.restore(); } catch (Exception ignored) { }
