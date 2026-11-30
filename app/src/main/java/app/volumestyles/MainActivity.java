@@ -114,6 +114,7 @@ public final class MainActivity extends Activity {
  }
  private void about(LinearLayout page){
   page.addView(Ui.text(this,"Stylish Volume 0.8.12",25,Ui.text(this)));Ui.gap(page,16);
+  page.addView(Ui.text(this,"The app icon supports Android Themed icons on compatible Android 13+ launchers. Enable Themed icons in your home-screen Wallpaper & style settings to use wallpaper colors.",14,Ui.muted(this)));Ui.gap(page,16);
   page.addView(Ui.button(this,"Open-source licenses",()->LicenseNotices.show(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"Enable once to detect audio apps automatically. No app-by-app setup is needed. App sliders scale audio relative to system media volume. They do not force apps to play together. Apps sharing an Android UID share one level.",14,Ui.muted(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"Turning off the top switch restores app attenuation and the standard volume buttons. Your settings stay saved. Android 13+ supports shell-started Shizuku; earlier Android builds require root-started Shizuku or Sui. Device compatibility varies.",14,Ui.muted(this)));Ui.gap(page,16);
