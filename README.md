@@ -4,7 +4,7 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.9) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.10) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
@@ -27,7 +27,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Distinct slider geometry: slim One UI rail, Android 11 line/thumb, Android 12 capsule over a stick, Android 15 full pill track, flat-filled OxygenOS, Nothing dots and a broad translucent HyperOS rail.
 - Independent app themes: System, Light, Dark, Pure Black and Nothing (AMOLED black, white text and red fallback accents).
 - Separate app/panel wallpaper-color switches on Android 12+, including Nothing app accents and every panel style. With panel wallpaper colors off, Android 11/12/15 use neutral light/dark palettes and One UI shares consistent slider, value and button colors. Fills, rails and glass tint use Android Wallpaper & style colors and refresh when the system palette changes; older versions use fallback palettes.
-- Optional rounded panel-only blur on supported Android 12+ devices; the rest of the screen stays clear. Independent Blur panel and Blur extended panel switches let either or both states use blur. Old blur choices are retained. Each panel has its own blur area size (-32 to +32 dp: negative shrinks the backdrop inside the panel, zero matches its bounds, positive adds surrounding space) and strength (0-80 dp softness), with matching live previews. Existing strength is preserved for both; area defaults to 0. The non-touchable blur backdrop stays behind a separate transparent controls window, so negative sizes keep all controls and touch targets intact. Extra positive space is limited by the screen and dismisses the panel when tapped. A separate Animate blur toggle controls gentle radius/surface transitions and respects Android's animation setting. If the system disables blur, only the panel gets a frosted fallback; no full-screen blur or dim layer is used.
+- Optional rounded local blur on supported Android 12+ devices. Independent Blur panel and Blur extended panel switches, widths and strengths. Width adds 0-32 dp on each side; minimum follows the complete panel and icon border, while height and control sizes stay fixed. Strength adjusts softness from 0-80 dp. Each control has matching live preview. Existing positive area choices become extra width; negative choices stop at the new minimum. Shared Animate blur respects system animation settings. Unsupported blur uses a local frosted fallback; the rest of the screen stays clear.
 - Subtle optional opening/expansion animations that respect Android's animation setting.
 - Horizontal or vertical controls; Compact, Balanced and Large width presets, plus independent 96-320 dp vertical slider height.
 - Left/right placement, vertical position and 0-64 dp distance from the edge. Narrower vertical panels sit closer to the edge by default.
@@ -108,6 +108,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.8.10](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.10) | Width-only blur adjustment with a panel/icon border minimum | Build/lint and 160 tests |
 | [0.8.9](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.9) | Negative blur areas for a tighter backdrop without clipping controls | Build/lint and 160 tests |
 | [0.8.8](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.8) | Separate blur area sizes and strengths with local previews | Build/lint and 157 tests |
 | [0.8.7](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.7) | Independent blur switches and optional per-app volume | Build/lint and 148 tests |

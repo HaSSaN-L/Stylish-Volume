@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.10
+- Replace all-around blur area controls with independent compact/extended blur widths. Change only left/right space; height stays fixed.
+- Set the minimum to the full panel and icon border. Remove negative insets that could shrink blur inside controls.
+- Preserve independent strengths and positive old area values as width defaults; clamp old negative values to zero extra width.
+
 ## 0.8.9
 - Allow -32 to +32 dp blur areas independently for compact and extended panels. Negative values shrink the backdrop inside panel bounds.
 - Separate the non-touchable blur backdrop from the transparent control window, preserving all controls and touch targets at negative sizes.
