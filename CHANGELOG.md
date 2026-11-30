@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.12
+- Apply blur strength immediately while dragging, avoiding repeatedly restarted animations. Update native radius and frost opacity together and redraw the backdrop.
+- Make compact/extended previews temporary overrides that work with saved blur switches off. Clear overrides when hidden or opened normally; keep saved switches unchanged.
+- Use full-width, aligned preview buttons with feedback when the panel service is off.
+- Add Reset all blur settings: restore switches off, widths zero, strengths 16 and animation on. Clear legacy blur preferences while preserving unrelated settings.
+
 ## 0.8.11
 - Tighten the minimum blur width to the visible slider and icon faces, excluding empty control-column gutters.
 - Track visible bounds during layout, expansion and rail scrolling. Keep height, controls and touch targets unchanged.
