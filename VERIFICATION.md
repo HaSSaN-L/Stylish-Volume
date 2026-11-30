@@ -1,17 +1,17 @@
-# Version 0.8.0 verification
+# Prototype 0.8.1 verification
 
 - Final assembleDebug, testDebugUnitTest and lintDebug passed.
-- 69 tests passed, with no failures, errors or skips.
-- Lint: 0 errors, 20 warnings. Diagnostics retain compatibility/localization/programmatic-view warnings.
-- APK identity: app.volumestyles, versionCode 8, versionName 0.8.0.
-- APK signature verified and matches v0.7.0 for in-place updates.
-- APK SHA-256: C2FA5797297478F2B5945768818D6B6D0C4A29C2B4C9D8B9DAB4D6F662F35D5E
-- Regression cases cover exactly one recent app, no polling/time expiry, history seeding after service restart, concurrent audio grouping, blur strength 0-80, edge bounds, removed styles and distinct fill/rail profiles.
-- Existing native-audio tests still cover muted STARTED playback, pause recovery, shared audio players and independent gain restoration.
-- Button/slider alignment uses the same main-column width for all vertical sizes. Expanded app/system controls reserve equal icon slots.
-- Seven selectable styles retain stable IDs; old Midnight/Paper/Aurora selections fall back to Android 12 / Monet.
-- Blur strength applies live without closing the preview. Hardware acceleration, availability callbacks, translucent surfaces and a dim fallback are configured.
-- Android can still suspend blur during power saving or certain video playback. The app reports this and reapplies blur when available; it cannot override system restrictions.
-- OxygenOS/Xiaomi primary screenshots and Volume++ reference images were visually reviewed. OEM-inspired styles remain adaptations rather than exact OEM components.
-- No Android device is connected. Visual alignment, actual audio switching, real service lifecycle, sound-mode changes, blur availability and touch/haptic behavior still require phone testing.
-- Six focused commits separate audio behavior, style/button rendering, alignment/placement, blur handling, regression coverage and release documentation.
+- 89 tests passed with no failures, errors or skips.
+- Lint: 0 errors, 22 warnings. Diagnostics include programmatic-view, localization, legacy-display and hidden-audio-API warnings.
+- APK: app.volumestyles, versionCode 9, versionName 0.8.1.
+- APK signature verified and matches v0.8.0 for in-place updates.
+- APK SHA-256: CA95EF2F49C2781520818C53CF9FC987467B243348504C6CDE0456FEBB333947
+- New tests cover asymmetric icon centering, labeled button/ripple centers, fractional density, physical-edge arrows, measured-track side alignment, optional/local blur policy, reversible interpolation and portrait/landscape safe placement.
+- Display metrics use an overlay WindowContext, current WindowMetrics, system bars/cutouts and display/configuration callbacks. Vertical height adapts without overwriting saved preferences.
+- A translucent floating Dialog hosts the application-overlay window. Background blur is restricted to the rounded window bounds through Window.setBackgroundBlurRadius; whole-screen blur/dim flags are cleared.
+- Blur changes animate over 180 ms and dismissal over 120 ms, with optional blur animation and general/system animation checks.
+- Google Material volume_up, volume_off and vibration paths were imported from upstream GitHub and converted to 24-unit Android vectors. Geometry is unchanged; attribution and Apache-2.0 text are bundled.
+- APK archive checked for all five notice/license assets: original MIT, Volume++ MIT, Shizuku MIT, Apache-2.0 and third-party notices.
+- THIRD_PARTY_NOTICES.md was reduced to included components; obsolete visual-reference prose was removed. About exposes the complete bundled licenses.
+- No phone is connected. Actual native blur appearance, overlay/Dialog lifecycle, cutout/rotation behavior, touches and icon appearance still need device testing.
+- This remains a private 0.x prototype prerelease. Version 1.0 is reserved for the first user release.

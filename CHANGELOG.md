@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.1 (prototype)
+- Final build/lint and 89 tests passed; phone checks remain pending.
+- Replace improvised Sound/Vibrate/Silent glyphs with official Apache-2.0 Google Material icons, converted to Android vectors without changing their paths.
+- Center the 24-unit icon viewport, style face and ripple mask together; keep ripple feedback off the label area.
+- Replace full-screen blur/dimming with rounded, floating-window background blur limited to the panel. Blur remains optional and off by default.
+- Add a separate Animate blur toggle with gentle 180 ms changes and 120 ms dismissal; respect the general/system animation settings.
+- Use a local frosted surface when Android disables blur, leaving the rest of the screen clear.
+- Move expanded collapse actions beside the sliders, aligned to the measured main track; point vertical arrows inward to expand and outward to collapse.
+- Adapt to landscape and display resizing with current overlay-window metrics, safe system-bar/cutout bounds, clamped placement and shortened vertical tracks.
+- Leave the existing left/right placement options unchanged.
+- Add an MIT license for original code, retain necessary third-party licenses, trim unrelated design-reference prose and expose bundled license texts in About.
+- Keep this a 0.x prerelease; reserve 1.0 for the first user release.
+
 ## 0.8.0
 - Final build/lint and 69 tests passed; phone checks remain pending.
 - Limit recent audio to one app, with no one-minute timeout. Restore it across service restarts until another recent app replaces it.
