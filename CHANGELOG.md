@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0
+- Final build/lint and 69 tests passed; phone checks remain pending.
+- Limit recent audio to one app, with no one-minute timeout. Restore it across service restarts until another recent app replaces it.
+- Keep all simultaneous audio apps directly after the main slider; preserve the chosen active-app slot when only one app plays.
+- Align mode and expand buttons to the main slider column at all width presets; align icon/value rows in expanded rails.
+- Match button backgrounds and symbols to each panel style and show them in style previews.
+- Remove Midnight, Paper and Aurora. Preserve existing remaining style IDs; removed selections fall back to Android 12 / Monet.
+- Distinguish One UI, Android 11/12/15, OxygenOS, Nothing and HyperOS through shape, fill, icon placement and track geometry.
+- Rework HyperOS as a broader rounded glass rail with a flat fill boundary and translucent gradients. Preserve alpha in custom slider drawing.
+- Add media/ring/notification/alarm/call glyphs that match each stream.
+- Make blur strength continuously adjustable from 0-80 dp without dismissing the panel. Add live preview, live availability status, hardware-accelerated window rendering and a dim fallback when Android disables blur.
+- Narrow compact vertical panels, reduce default edge distance and allow 0 dp placement; migrate existing placement 10 dp closer once.
+- Publish feature-focused commits instead of one combined commit.
+
 ## 0.7.0
 - Final build/lint and 55 tests passed; hardware checks remain pending.
 - Keep Enable Stylish Volume at the top of every settings page; disable stops the mixer/panel and restores attenuation while retaining preferences.
