@@ -11,7 +11,7 @@ final class PanelOptions {
  static int width(boolean vertical,boolean expanded){return width(vertical,expanded,0);}
  static int width(boolean vertical,boolean expanded,int size){
   int i=size>=0&&size<=2?size:0;
-  return expanded?new int[]{296,320,344}[i]:vertical?new int[]{104,112,120}[i]:new int[]{248,272,304}[i];
+  return expanded?new int[]{296,320,344}[i]:vertical?new int[]{64,72,80}[i]:new int[]{248,272,304}[i];
  }
  static int width(Context c,boolean expanded){return width(Ui.vertical(c),expanded,size(c));}
  static int length(Context c){int fallback=new int[]{112,144,176}[Math.max(0,Math.min(2,size(c)))];return clampLength(MixerService.prefs(c).getInt("vertical_length_dp",fallback));}
@@ -21,6 +21,9 @@ final class PanelOptions {
  static boolean include(boolean enabled,int stream,int main){return stream==main||enabled;}
  static boolean visible(Context c,int stream){return include(MixerService.prefs(c).getBoolean("stream_visible_"+stream,true),stream,main(c));}
  static int percent(Context c){return Math.max(0,Math.min(100,MixerService.prefs(c).getInt("panel_y",20)));}
- static int inset(Context c){return Math.max(8,Math.min(64,MixerService.prefs(c).getInt("panel_inset",12)));}
+ static int clampInset(int n){return Math.max(0,Math.min(64,n));}
+ static int inset(Context c){return clampInset(MixerService.prefs(c).getInt("panel_inset",2));}
+ static int columnWidth(boolean expanded){return expanded?72:80;}
+ static int columnWidth(Context c,boolean expanded){return expanded?columnWidth(true):width(c,false)-8;}
  static boolean left(Context c){return MixerService.prefs(c).getBoolean("panel_left",false);}
 }

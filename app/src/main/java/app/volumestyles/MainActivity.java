@@ -32,6 +32,10 @@ public final class MainActivity extends Activity {
   if(!MixerService.prefs(this).getBoolean("v2_theme",false))MixerService.prefs(this).edit().putBoolean("v2_theme",true).putInt("style",6).putBoolean("monet",true).apply();
   String old=MixerService.prefs(this).getString("panel_order","");
   MixerService.prefs(this).edit().putString("panel_order",PanelOrder.withActiveSlot(old)).apply();
+  if(!MixerService.prefs(this).getBoolean("v8_edge",false)){
+   int edge=MixerService.prefs(this).contains("panel_inset")?Math.max(0,PanelOptions.inset(this)-10):2;
+   MixerService.prefs(this).edit().putBoolean("v8_edge",true).putInt("panel_inset",edge).apply();
+  }
   if(saved!=null)currentPage=saved.getString("page","Home");
   palette=Ui.palette(this);Shizuku.addRequestPermissionResultListener(permission);
   permissionSetup=new PermissionSetupView(this,this::requestAccess);
@@ -73,7 +77,7 @@ public final class MainActivity extends Activity {
     if(permissionSetup.getParent()!=null)((ViewGroup)permissionSetup.getParent()).removeView(permissionSetup);
     page.addView(permissionSetup);break;
    case "Live mixer":
-    page.addView(Ui.text(this,"Playing apps appear automatically. Paused and muted apps stay available so you can restore their volume.",14,Ui.muted(this)));Ui.gap(page,16);
+    page.addView(Ui.text(this,"All playing apps appear automatically, with only the latest recent app kept below. Muted playback still counts as active.",14,Ui.muted(this)));Ui.gap(page,16);
     mixer=new PanelView(this,false);page.addView(mixer);break;
    case "About":about(page);break;
    default:page.addView(new SettingsPage(this,currentPage,this::settingsChanged));break;
@@ -109,7 +113,7 @@ public final class MainActivity extends Activity {
   card.setFocusable(true);card.setClickable(true);card.setContentDescription(title+". "+subtitle);card.setOnClickListener(v->{Haptics.tap(this);navigate(title);});page.addView(card);Ui.gap(page,8);
  }
  private void about(LinearLayout page){
-  page.addView(Ui.text(this,"Stylish Volume 0.7.0",25,Ui.text(this)));Ui.gap(page,16);
+  page.addView(Ui.text(this,"Stylish Volume 0.8.0",25,Ui.text(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"Enable once to detect audio apps automatically. No app-by-app setup is needed. App sliders scale audio relative to system media volume. They do not force apps to play together. Apps sharing an Android UID share one level.",14,Ui.muted(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"Turning off the top switch restores app attenuation and the standard volume buttons. Your settings stay saved. Android 13+ supports shell-started Shizuku; earlier Android builds require root-started Shizuku or Sui. Device compatibility varies.",14,Ui.muted(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"No ads, accounts, audio recording or network permission. On non-root devices, Shizuku usually needs restarting after a reboot.",14,Ui.muted(this)));Ui.gap(page,20);
