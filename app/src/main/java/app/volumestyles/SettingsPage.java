@@ -51,9 +51,10 @@ final class SettingsPage extends LinearLayout {
   range("Extended panel blur width","blur_extended_width",Ui.savedBlurWidth(c,true),0,16," dp extra");
   range("Extended panel blur strength","blur_extended_radius",Ui.blurRadius(c,true),0,80," dp");
   toggle("Animate blur","blur_animation",true);
-  section("Blur preview","Preview either panel without changing the saved blur switches.");
+  section("Preview and reset","Preview either panel without changing the saved blur switches.");
   blurAction("Preview compact panel",()->previewBlur(false,false));
   blurAction("Preview extended panel",()->previewBlur(true,false));
+  blurAction("Reset all blur settings",()->{BlurSettings.reset(MixerService.prefs(c));if(MixerService.instance!=null)MixerService.instance.hide();changed.run();});
   blurStatus=Ui.text(c,"",12,Ui.muted(c));addView(blurStatus);refreshBlurStatus();
  }
  private void layout(){
