@@ -13,6 +13,7 @@ final class StyleSlider extends View {
  private final Path clip=new Path();
  private final SoundGlyph glyph=new SoundGlyph();
  private int stream=3;
+ private boolean zeroMutes=true;
  private LinearGradient glass;
  private SliderGeometry geometry;
  private int geometryStyle=-1;
@@ -24,6 +25,7 @@ final class StyleSlider extends View {
  StyleSlider(Context c,boolean v){super(c);vertical=v;setFocusable(true);setClickable(true);}
  StyleSlider(Context c,boolean v,int style){this(Ui.preview(c,style),v);previewStyle=style;setFocusable(false);setClickable(false);}
  void stream(int value){stream=value;}
+ void zeroMutes(boolean value){zeroMutes=value;}
  void listener(Listener l){listener=l;} void max(int n){max=Math.max(1,n);} int max(){return max;} void progress(int n){set(n,false);}
  private void set(int n,boolean user){n=Math.max(0,Math.min(max,n));boolean changed=n!=progress;if(!changed)return;if(changed&&user)Haptics.tick(getContext(),n==0||n==max);progress=n;invalidate();if(listener!=null)listener.changed(n,user);if(user)sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);}
  private float d(float n){return Ui.dp(getContext(),n);}
@@ -78,7 +80,7 @@ final class StyleSlider extends View {
   else {clip.reset();clip.addRoundRect(rect,radius,radius,Path.Direction.CW);canvas.save();canvas.clipPath(clip);canvas.drawRect(filled,p);canvas.restore();}
   int content=Color.luminance(accent)>.35?Color.rgb(20,28,36):Color.WHITE;
   float x=vertical?center:(geometry.leadingIcon?filled.right-thickness/2:start+thickness/2),y=vertical?(geometry.leadingIcon?filled.top+thickness/2:end-thickness/2):center;
-  if(style!=3)glyph.draw(canvas,p,x,y,d(1),style==9?0xFF376CC6:(!geometry.capsule&&f<.18f?Ui.text(getContext()):content),stream,progress==0);
+  if(style!=3)glyph.draw(canvas,p,x,y,d(1),style==9?0xFF376CC6:(!geometry.capsule&&f<.18f?Ui.text(getContext()):content),stream,progress==0&&zeroMutes);
   if(style==9){color(0x77FFFFFF);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));canvas.drawRoundRect(rect,radius,radius,p);p.setStyle(Paint.Style.FILL);}
  }
  private boolean hit(float x,float y){SliderGeometry g=SliderGeometry.of(Ui.style(getContext()));float thickness=g.line?14:g.dots?8:g.thickness;if(!vertical)thickness=Math.min(thickness,getHeight()/getResources().getDisplayMetrics().density-14);return PanelInteraction.hit(vertical,getWidth(),getHeight(),x,y,d(thickness),d(10),d(4));}

@@ -60,6 +60,9 @@ final class SettingsPage extends LinearLayout {
   section("Main volume control","This single slider appears before expanding and responds to your volume buttons. It stays first.");
   choice("Main control",PanelOptions.LABELS,PanelOptions.index(c),i->{MixerService.prefs(c).edit().putInt("main_stream",i).apply();changed.run();});
   addView(Ui.text(c,"During a cellular or VoIP call, Call appears automatically as the main slider. Your selected main control returns after the call.",13,Ui.muted(c)));
+  toggle("Custom slider positions","custom_slider_positions",false);
+  if(MixerService.prefs(c).getBoolean("custom_slider_positions",false))range("Total slider positions","slider_positions",VolumePositions.selected(c),2,101," positions");
+  addView(Ui.text(c,"The count includes the minimum and maximum. App sliders use the chosen count. System sliders use up to the phone's real levels, and volume buttons follow that grid. Turn this off for normal Android levels.",12,Ui.muted(c)));
   section("Extra system controls","Choose what appears when expanded. Some phones link ring and notification volume.");
   for(int i=0;i<PanelOptions.STREAMS.length;i++){
    final int stream=PanelOptions.STREAMS[i];boolean main=stream==PanelOptions.main(c);

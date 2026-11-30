@@ -23,16 +23,18 @@ final class SystemSound {
   mode(c,current==AudioManager.RINGER_MODE_NORMAL?AudioManager.RINGER_MODE_VIBRATE:current==AudioManager.RINGER_MODE_VIBRATE?AudioManager.RINGER_MODE_SILENT:AudioManager.RINGER_MODE_NORMAL);
  }
  static int level(Context c,int stream){return c.getSystemService(AudioManager.class).getStreamVolume(stream);}
+ static int minimum(AudioManager a,int stream){return Build.VERSION.SDK_INT>=28?a.getStreamMinVolume(stream):stream==AudioManager.STREAM_VOICE_CALL?1:0;}
  static void set(Context c,int stream,int value){
   AudioManager a=c.getSystemService(AudioManager.class);
-  int minimum=Build.VERSION.SDK_INT>=28?a.getStreamMinVolume(stream):stream==AudioManager.STREAM_VOICE_CALL?1:0;
+  int minimum=minimum(a,stream);
   try{a.setStreamVolume(stream,Math.max(minimum,value),0);}
   catch(SecurityException e){denied(c);}
  }
  static void step(Context c,int key){
   AudioManager a=c.getSystemService(AudioManager.class);
-  int before=a.getStreamVolume(PanelOptions.effectiveMain(c));
-  try{a.adjustStreamVolume(PanelOptions.effectiveMain(c),key==android.view.KeyEvent.KEYCODE_VOLUME_UP?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);if(before!=a.getStreamVolume(PanelOptions.effectiveMain(c)))Haptics.tick(c,false);}
+  int stream=PanelOptions.effectiveMain(c),before=a.getStreamVolume(stream);
+  int direction=key==android.view.KeyEvent.KEYCODE_VOLUME_UP?1:-1;
+  try{int selected=VolumePositions.selected(c);if(selected==0)a.adjustStreamVolume(stream,direction>0?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);else{VolumePositions.Range range=new VolumePositions.Range(minimum(a,stream),a.getStreamMaxVolume(stream),selected);a.setStreamVolume(stream,range.next(before,direction),0);}if(before!=a.getStreamVolume(stream))Haptics.tick(c,false);}
   catch(SecurityException e){denied(c);}
  }
   private static long lastDenied;
