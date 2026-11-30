@@ -8,6 +8,12 @@ import java.util.function.IntConsumer;
 /** Focused settings pages; app appearance never writes the panel style preference. */
 final class SettingsPage extends LinearLayout {
  private final Context c;private final Runnable changed;
+ private TextView blurStatus;
+ private final java.util.function.Consumer<Boolean> blurListener=enabled->post(this::refreshBlurStatus);
+ @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(Build.VERSION.SDK_INT>=31&&blurStatus!=null)c.getSystemService(WindowManager.class).addCrossWindowBlurEnabledListener(blurListener);}
+ @Override protected void onDetachedFromWindow(){if(Build.VERSION.SDK_INT>=31&&blurStatus!=null)c.getSystemService(WindowManager.class).removeCrossWindowBlurEnabledListener(blurListener);super.onDetachedFromWindow();}
+ private void refreshBlurStatus(){if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),MixerService.prefs(c).getBoolean("background_blur",false)));}
+ private void previewEffects(){if(MixerService.instance!=null)MixerService.instance.previewEffects();refreshBlurStatus();}
  SettingsPage(Context c,String page,Runnable changed){
   super(c);this.c=c;this.changed=changed;setOrientation(VERTICAL);
   switch(page){
@@ -34,8 +40,9 @@ final class SettingsPage extends LinearLayout {
   toggle("Soft background when expanded","expanded_background",true);
   section("Background blur","Blurs the screen behind the floating panel using Android's window effect. Android 12+ and device support are required; power saving may disable it.");
   Switch blur=toggle("Background blur","background_blur",false);blur.setEnabled(Build.VERSION.SDK_INT>=31);
-  range("Blur strength","blur_radius",16,8,40," dp");
-  if(Build.VERSION.SDK_INT>=31){boolean supported=c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled();addView(Ui.text(c,supported?"System blur is currently available.":"System blur is currently unavailable. The panel uses its normal surface.",12,Ui.muted(c)));}
+  range("Blur strength","blur_radius",BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16)),0,80," dp");
+  addView(Ui.button(c,"Preview blur while adjusting",this::previewEffects));
+  blurStatus=Ui.text(c,"",12,Ui.muted(c));addView(blurStatus);refreshBlurStatus();
  }
  private void layout(){
   section("Direction","Use horizontal sliders or a compact vertical rail.");
@@ -46,7 +53,7 @@ final class SettingsPage extends LinearLayout {
   section("Position","");
   choice("Screen edge",new String[]{"Right","Left"},PanelOptions.left(c)?1:0,i->{MixerService.prefs(c).edit().putBoolean("panel_left",i==1).apply();changed.run();});
   range("Height on screen","panel_y",PanelOptions.percent(c),0,100,"%");
-  range("Distance from edge","panel_inset",PanelOptions.inset(c),8,64," dp");
+  range("Distance from edge","panel_inset",PanelOptions.inset(c),0,64," dp");
  }
  private void controls(){
   section("Main volume control","This single slider appears before expanding and responds to your volume buttons. It stays first.");
@@ -58,7 +65,7 @@ final class SettingsPage extends LinearLayout {
    check.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));
    check.setOnCheckedChangeListener((b,value)->{MixerService.prefs(c).edit().putBoolean("stream_visible_"+stream,value).apply();Haptics.tap(c);changed.run();});addView(check);
   }
-  section("Automatic app control","Arrange Active audio app once. Any app that starts playing uses that position automatically; no per-app setup is needed. Paused and muted apps remain available below for recovery.");
+  section("Automatic app control","One playing app uses your Active audio app position. When several apps play, they all appear immediately after the main slider. Only the most recent paused app is kept; no app-by-app setup is needed.");
   addView(new PanelOrderEditor(c,changed));
  }
  private void feedback(){
@@ -71,7 +78,7 @@ final class SettingsPage extends LinearLayout {
  private Switch toggle(String name,String key,boolean fallback){
   Switch s=new Switch(c);s.setText(name);s.setTextColor(Ui.text(c));s.setTextSize(16);s.setMinHeight(Ui.dp(c,56));s.setChecked(MixerService.prefs(c).getBoolean(key,fallback));
   s.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{Ui.accent(c),Ui.muted(c)}));
-  s.setOnCheckedChangeListener((b,value)->{SharedPreferences.Editor edit=MixerService.prefs(c).edit().putBoolean(key,value);if(key.equals("haptics_enabled")&&value&&MixerService.prefs(c).getInt("haptics",1)==0)edit.putInt("haptics",1);edit.apply();if(value)Haptics.tap(c);changed.run();});addView(s);return s;
+  s.setOnCheckedChangeListener((b,value)->{SharedPreferences.Editor edit=MixerService.prefs(c).edit().putBoolean(key,value);if(key.equals("haptics_enabled")&&value&&MixerService.prefs(c).getInt("haptics",1)==0)edit.putInt("haptics",1);edit.apply();if(value)Haptics.tap(c);if(key.equals("background_blur")||key.equals("expanded_background")){previewEffects();if(MixerService.instance!=null)MixerService.instance.rebuildPanel();}else changed.run();});addView(s);return s;
  }
  private void choice(String label,String[] names,int selected,IntConsumer consumer){
   addView(Ui.text(c,label,14,Ui.text(c)));Spinner s=new Spinner(c);
@@ -87,8 +94,9 @@ final class SettingsPage extends LinearLayout {
   TextView label=Ui.text(c,name+": "+selected+unit,14,Ui.text(c));addView(label);SeekBar slider=new SeekBar(c);slider.setMax(max-min);slider.setProgress(Math.max(0,Math.min(max-min,selected-min)));slider.setContentDescription(name);
   slider.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));slider.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.accent(c)));
   slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-   public void onProgressChanged(SeekBar b,int n,boolean user){label.setText(name+": "+(n+min)+unit);if(user){MixerService.prefs(c).edit().putInt(key,n+min).apply();if(MixerService.instance!=null)MixerService.instance.resizePanel();}}
-   public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Haptics.tap(c);changed.run();}
+   public void onProgressChanged(SeekBar b,int n,boolean user){label.setText(name+": "+(n+min)+unit);if(user){MixerService.prefs(c).edit().putInt(key,n+min).apply();if(MixerService.instance!=null)MixerService.instance.keepPreview();if(key.equals("blur_radius"))refreshBlurStatus();}}
+   public void onStartTrackingTouch(SeekBar b){if(key.equals("blur_radius"))previewEffects();}
+   public void onStopTrackingTouch(SeekBar b){Haptics.tap(c);if(key.equals("blur_radius")){previewEffects();return;}changed.run();}
   });addView(slider,new LayoutParams(-1,Ui.dp(c,48)));Ui.gap(this,12);
  }
 }

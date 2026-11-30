@@ -32,7 +32,7 @@ public final class MixerService extends Service {
     private WindowManager windows;
     private PanelView panel;
     private ScrollView panelWindow;
-    private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(this::refreshPanelLayout);
+    private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(()->{if(panel!=null)panel.refreshSurface();refreshPanelLayout();});
     private final Runnable hidePanel = this::hide;
     private Shizuku.UserServiceArgs args;
     private final ServiceConnection connection = new ServiceConnection() {
@@ -224,7 +224,7 @@ public final class MixerService extends Service {
         panelWindow.addView(panel, new ScrollView.LayoutParams(-1,-2));
         WindowManager.LayoutParams layout = new WindowManager.LayoutParams(1,1,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT);
         place(layout);
         try { windows.addView(panelWindow, layout); Motion.enter(panelWindow); extend(); }
@@ -232,11 +232,15 @@ public final class MixerService extends Service {
     }
 
     private void place(WindowManager.LayoutParams layout) {
+        boolean requested=prefs(this).getBoolean("background_blur",false);
+        boolean blur=Build.VERSION.SDK_INT>=31&&requested&&windows.isCrossWindowBlurEnabled();
         if(Build.VERSION.SDK_INT>=31){
-            boolean blur=prefs(this).getBoolean("background_blur",false)&&windows.isCrossWindowBlurEnabled();
-            if(blur){layout.flags|=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(Ui.dp(this,Math.max(8,Math.min(40,prefs(this).getInt("blur_radius",16)))));}
+            if(blur){layout.flags|=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(Ui.dp(this,BlurOptions.radius(prefs(this).getInt("blur_radius",16))));}
             else{layout.flags&=~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(0);}
         }
+        // A stable dim fallback keeps contrast when Android suspends real blur.
+        if(requested){layout.flags|=WindowManager.LayoutParams.FLAG_DIM_BEHIND;layout.dimAmount=blur?.06f:.18f;}
+        else{layout.flags&=~WindowManager.LayoutParams.FLAG_DIM_BEHIND;layout.dimAmount=0;}
         int screenWidth=getResources().getDisplayMetrics().widthPixels;
         int screenHeight=getResources().getDisplayMetrics().heightPixels;
         int gap=Ui.dp(this,PanelOptions.inset(this)),safe=Ui.dp(this,24);
@@ -251,6 +255,9 @@ public final class MixerService extends Service {
 
     public void rebuildPanel() { if(panel!=null) { panel.reload(); refreshPanelLayout(); extend(); } }
     public void resizePanel() { refreshPanelLayout(); extend(); }
+    public boolean blurAvailable(){return Build.VERSION.SDK_INT>=31&&windows.isCrossWindowBlurEnabled();}
+    public void previewEffects(){if(panel==null)show();else{panel.refreshSurface();refreshPanelLayout();extend();}}
+    public void keepPreview(){if(panel!=null){refreshPanelLayout();extend();}}
     private void refreshPanelLayout() {
         if(panel==null||panelWindow==null||panelWindow.getLayoutParams()==null)return;
         WindowManager.LayoutParams layout=(WindowManager.LayoutParams)panelWindow.getLayoutParams();
