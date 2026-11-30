@@ -4,7 +4,7 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9.1) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9.2) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
@@ -39,6 +39,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Individual extra system-slider switches and saved ordering with up/down arrows. The main slider stays first. One playing app uses the Active audio app slot; multiple playing apps group immediately after the main slider. No package-by-package setup is needed.
 - Recent app position: Default follows normal ordering; First places the single recent app immediately after the main slider, ahead of other expanded controls.
 - An explicit haptics on/off switch with Light, Medium and Strong intensity; feedback is rate-limited and respects touch-vibration settings. Existing Light/Strong preferences are preserved.
+- Diagnostics page with Copy logs, Share logs and Clear logs. Java crash details survive restarts; the next launch opens a crash notice and keeps the panel off to avoid repeated crashes. Reports include device/app information, selected settings, recent app errors and Android 11+ process-exit history where available. Logs are bounded and stored privately; sharing uses the Android share sheet with a read-only text attachment. No automatic upload, account, paid service, storage permission, saved app-volume list or full system logcat collection.
 - Guided first-launch setup with live, disabled Granted buttons.
 - Separate pages for app appearance, panel style, layout, controls, feedback, permissions and the live mixer.
 
@@ -112,6 +113,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.9.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9.2) | Persistent crash and issue logs with copy and share | Build/lint and 187 tests |
 | [0.9.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9.1) | Current volume numbers inside every slider style | Build/lint and 173 tests |
 | [0.9](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9) | Approved launcher icon with Monet themed-icon support | Build/lint and 173 tests |
 | [0.8.12](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.12) | Live strength updates, working previews and blur reset | Build/lint and 173 tests |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2
+- Save bounded Java crash details and recent app/audio/blur errors locally. Restore crash notices after restart and keep the panel off on recovery to avoid a restart loop.
+- Add Diagnostics with Copy logs, Share logs and Clear logs. Share a text attachment through the free Android share sheet, with read-only access to that report.
+- Include app/device information, selected settings and Android 11+ recent process-exit history. Omit saved per-app level lists and collect no global logcat.
+- Bound and rotate logs, deduplicate repeated errors, limit exported files, and preserve unrelated files/settings when clearing logs.
+
 ## 0.9.1
 - Move current volume numbers inside slider tracks and remove separate value rows/labels. Use native levels for system streams and 0-100 for apps.
 - Keep numbers readable across all styles, with a compact value badge for line/dotted tracks, contrast-aware colors and fitting text.

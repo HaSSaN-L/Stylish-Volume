@@ -99,7 +99,7 @@ public final class MixerService extends Service {
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(22);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(23);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);

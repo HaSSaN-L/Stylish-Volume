@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
  @Override public void onCreate(Bundle saved){
   setTheme(Ui.light(this)?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar);
   super.onCreate(saved);
+  if(Diagnostics.pending(this))MixerService.prefs(this).edit().putBoolean("enabled",false).apply();
   if(!MixerService.prefs(this).getBoolean("v2_theme",false))MixerService.prefs(this).edit().putBoolean("v2_theme",true).putInt("style",6).putBoolean("monet",true).apply();
   String old=MixerService.prefs(this).getString("panel_order","");
   MixerService.prefs(this).edit().putString("panel_order",PanelOrder.withActiveSlot(old)).apply();
@@ -41,7 +42,8 @@ public final class MainActivity extends Activity {
   permissionSetup=new PermissionSetupView(this,this::requestAccess);
   render(false);
   if(saved!=null){int y=saved.getInt("scroll_y",0);content.post(()->content.scrollTo(0,y));}
-  if(!MixerService.prefs(this).getBoolean("setup_seen_v4",false)){
+  if(Diagnostics.pending(this))main.postDelayed(()->{if(isFinishing()||isDestroyed())return;Diagnostics.acknowledge(this);new AlertDialog.Builder(this).setTitle("Crash details saved").setMessage("Stylish Volume stopped after a crash. You can copy or share the saved log to report it.").setPositiveButton("Open logs",(d,w)->navigate("Diagnostics")).setNegativeButton("Later",null).show();},400);
+  if(!Diagnostics.pending(this)&&!MixerService.prefs(this).getBoolean("setup_seen_v4",false)){
    MixerService.prefs(this).edit().putBoolean("setup_seen_v4",true).apply();
    main.postDelayed(()->{if(isFinishing()||isDestroyed())return;new AlertDialog.Builder(this).setTitle("Set up Stylish Volume")
     .setMessage("Review audio access, the floating panel and volume buttons. Granted permissions are skipped. Sound-mode access is optional.")
@@ -80,11 +82,13 @@ public final class MainActivity extends Activity {
     page.addView(Ui.text(this,PerAppVolume.enabled(this)?"All playing apps appear automatically, with only the latest recent app kept below. Muted playback still counts as active.":"Per-app volume is off. Enable it in Volume controls to show app sliders.",14,Ui.muted(this)));Ui.gap(page,16);
     mixer=new PanelView(this,false);page.addView(mixer);break;
    case "About":about(page);break;
+   case "Diagnostics":page.addView(new DiagnosticsPage(this));break;
    default:page.addView(new SettingsPage(this,currentPage,this::settingsChanged));break;
   }
   setContentView(root);root.requestApplyInsets();if(animate)Motion.enter(page);update();
  }
  private void settingsChanged(){
+  Diagnostics.event(this,"settings","Settings updated");
   if(MixerService.instance!=null)MixerService.instance.hide();
   // Rebuild native popups and controls too when the settings theme changes.
   recreate();
@@ -103,6 +107,7 @@ public final class MainActivity extends Activity {
   destination(page,"Feedback and motion","Haptics and subtle animations");Ui.gap(page,16);
   page.addView(Ui.caption(this,"TOOLS"));Ui.gap(page,10);
   destination(page,"Live mixer","Adjust detected apps here");
+  destination(page,"Diagnostics","Copy or share crash and issue logs");
   destination(page,"Permissions","Review access; granted permissions are locked");
   destination(page,"About","Compatibility, privacy and style references");
  }
@@ -113,7 +118,7 @@ public final class MainActivity extends Activity {
   card.setFocusable(true);card.setClickable(true);card.setContentDescription(title+". "+subtitle);card.setOnClickListener(v->{Haptics.tap(this);navigate(title);});page.addView(card);Ui.gap(page,8);
  }
  private void about(LinearLayout page){
-  page.addView(Ui.text(this,"Stylish Volume 0.9.1",25,Ui.text(this)));Ui.gap(page,16);
+  page.addView(Ui.text(this,"Stylish Volume 0.9.2",25,Ui.text(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"The app icon supports Android Themed icons on compatible Android 13+ launchers. Enable Themed icons in your home-screen Wallpaper & style settings to use wallpaper colors.",14,Ui.muted(this)));Ui.gap(page,16);
   page.addView(Ui.button(this,"Open-source licenses",()->LicenseNotices.show(this)));Ui.gap(page,16);
   page.addView(Ui.text(this,"Enable once to detect audio apps automatically. No app-by-app setup is needed. App sliders scale audio relative to system media volume. They do not force apps to play together. Apps sharing an Android UID share one level.",14,Ui.muted(this)));Ui.gap(page,16);
@@ -129,7 +134,7 @@ public final class MainActivity extends Activity {
     .setPositiveButton("Open Shizuku",(d,w)->{Intent launch=getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");if(launch!=null)startActivity(launch);else startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")));})
     .setNegativeButton("Later",(d,w)->{pendingEnable=false;}).show();return;
   }
-  try{if(hasAccess()){if(pendingEnable){enable();pendingEnable=false;}else toast("Audio access is already connected.");}else Shizuku.requestPermission(10);}catch(Exception e){toast("Could not request access: "+e.getMessage());}
+  try{if(hasAccess()){if(pendingEnable){enable();pendingEnable=false;}else toast("Audio access is already connected.");}else Shizuku.requestPermission(10);}catch(Exception e){Diagnostics.error(this,"Shizuku permission",e);toast("Could not request access: "+e.getMessage());}
  }
  private void overlayPermission(){startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));}
  private void enable(){
