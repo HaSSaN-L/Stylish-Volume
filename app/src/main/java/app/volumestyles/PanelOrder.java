@@ -36,6 +36,11 @@ final class PanelOrder {
   }
   return new ArrayList<>(unique);
  }
+ static List<String> recentFirst(List<String> order,List<String> active,boolean first){
+  List<String> result=new ArrayList<>(order);if(!first)return result;
+  for(String token:order)if(token.startsWith("a:")&&!active.contains(token)){result.remove(token);result.add(0,token);break;}
+  return result;
+ }
  static List<String> ordered(String saved,List<String> candidates){
   LinkedHashSet<String> remaining=new LinkedHashSet<>(candidates);List<String> result=new ArrayList<>();
   for(String token:parse(saved))if(remaining.remove(token))result.add(token);

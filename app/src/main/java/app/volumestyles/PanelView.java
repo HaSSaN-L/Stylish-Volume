@@ -142,6 +142,7 @@ final class PanelView extends LinearLayout {
   for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))candidates.add("s:"+stream);
   for(MixerService.AppRow r:rows){String token="a:"+r.packageName;candidates.add(token);appRows.put(token,r);}
   List<String> order=PanelOrder.resolve(MixerService.prefs(c).getString("panel_order",""),candidates,service==null?Collections.emptyList():service.activeTokens);
+  order=PanelOrder.recentFirst(order,service==null?Collections.emptyList():service.activeTokens,MixerService.prefs(c).getBoolean("recent_first",false));
   StringBuilder key=new StringBuilder(String.join(",",order));
   for(MixerService.AppRow r:rows)key.append(r.uid).append(':').append(r.controllable).append(':').append(r.errors).append(':').append(r.retained).append(';');
   if(!signature.equals(key.toString())&&!dragging){

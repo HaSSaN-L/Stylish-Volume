@@ -69,6 +69,7 @@ final class SettingsPage extends LinearLayout {
   }
   section("Automatic app control","One playing app uses your Active audio app position. When several apps play, they all appear immediately after the main slider. Only the most recent paused app is kept; no app-by-app setup is needed.");
   addView(new PanelOrderEditor(c,changed));
+  choice("Recent app position",new String[]{"Default","First (after main)"},MixerService.prefs(c).getBoolean("recent_first",false)?1:0,i->{MixerService.prefs(c).edit().putBoolean("recent_first",i==1).apply();changed.run();});
  }
  private void feedback(){
   section("Haptic feedback","Follows your phone's touch-vibration setting.");
