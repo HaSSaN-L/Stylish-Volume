@@ -22,8 +22,6 @@ final class ButtonGlyph {
   if(icon>=PanelActionButton.EXPAND_LEFT){
    boolean left=icon==PanelActionButton.EXPAND_LEFT||icon==PanelActionButton.COLLAPSE_LEFT;
    float sign=left?-1:1;stroke.moveTo(-2*sign,-5);stroke.lineTo(3*sign,0);stroke.lineTo(-2*sign,5);
-  }else if(icon==PanelActionButton.EXPAND&&style!=3){
-   for(int i=-1;i<=1;i++){fill.addCircle(i*5,style==8?-2.5f:0,1.5f,Path.Direction.CW);if(style==8)fill.addCircle(i*5,2.5f,1.5f,Path.Direction.CW);}
   }else if(icon==PanelActionButton.EXPAND||icon==PanelActionButton.COLLAPSE){
    float sign=icon==PanelActionButton.EXPAND?1:-1;stroke.moveTo(-5,-2*sign);stroke.lineTo(0,3*sign);stroke.lineTo(5,-2*sign);
   }

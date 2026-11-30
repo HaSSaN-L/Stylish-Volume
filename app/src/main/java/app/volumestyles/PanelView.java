@@ -81,9 +81,8 @@ final class PanelView extends LinearLayout {
   addView(body);
   state=Ui.text(c,"",12,Ui.muted(c));if(expanded){Ui.gap(this,6);addView(state);}
   if(floating){
-   LinearLayout footer=new LinearLayout(c);footer.setGravity(vertical?Gravity.START:Gravity.END);
-   footer.addView(toggle(),new LayoutParams(Ui.dp(c,vertical?PanelOptions.columnWidth(c,expanded):Ui.style(c)==9?56:48),Ui.dp(c,48)));
-   addView(footer);
+   int width=vertical?PanelOptions.columnWidth(c,expanded):Ui.style(c)==9?56:48;
+   addView(new SliderFooter(c,toggle(),streamSliders.get(main),width),new LayoutParams(-1,Ui.dp(c,48)));
   }
   update();
  }
