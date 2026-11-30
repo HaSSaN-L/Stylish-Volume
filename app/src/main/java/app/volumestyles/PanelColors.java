@@ -2,9 +2,12 @@ package app.volumestyles;
 /** Palette roles shared by all styles; renderer geometry never overrides Monet. */
 final class PanelColors {
  final int fill,track,icon,glassTop,glassBottom;
+ static boolean neutralStyle(int style){return style>=3&&style<=6;}
+ static int fallbackAccent(int style,boolean light){return style==3?(light?0xFF55575C:0xFFE9EAED):(light?0xFF404040:0xFFE5E5E5);}
+ static int fallbackTrack(int style,boolean light){return style==3?(light?0xFFD9DADD:0xFF44464B):(light?0xFFDADADA:0xFF454545);}
  PanelColors(int style,boolean dynamic,boolean light,int accent,int rail,int surface){
-  fill=dynamic?accent:style==9?0xEAF8FCFF:style==3?(light?0xFF55575C:0xFFE9EAED):accent;
-  track=dynamic?rail:style==9?0x886A707A:style==3?(light?0xFFD9DADD:0xFF44464B):style==8?0xFF4C4C4C:rail;
+  fill=dynamic?accent:style==9?0xEAF8FCFF:neutralStyle(style)?fallbackAccent(style,light):accent;
+  track=dynamic?rail:neutralStyle(style)?fallbackTrack(style,light):style==9?0x886A707A:style==8?0xFF4C4C4C:rail;
   icon=style==9&&!dynamic?0xFF376CC6:contrast(fill);
   glassTop=dynamic?alpha(blend(surface,accent,.30f),160):0xA0828790;
   glassBottom=dynamic?alpha(blend(surface,accent,.12f),144):0x90717680;

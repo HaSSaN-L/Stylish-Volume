@@ -33,17 +33,18 @@ final class Ui {
  static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  static int style(Context c){if(c instanceof PanelContext&&((PanelContext)c).previewStyle>=3)return ((PanelContext)c).previewStyle;int saved=MixerService.prefs(c).getInt("style",6);return saved>=3&&saved<=9?saved:6;}
  static boolean monet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("monet",true);}
- static boolean panelLight(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||style(c)==6)return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
+ static boolean panelLight(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||PanelColors.neutralStyle(style(c)))return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
  static int sys(Context c,int l,int d){return c.getColor(panelLight(c)?l:d);}
- static int panelbg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);return Color.parseColor(panelLight(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}
- static int panelcard(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800);return Color.parseColor(panelLight(c)?"#FFFFFF":style(c)==2?"#29213F":"#202729");}
- static int paneltext(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_900,android.R.color.system_neutral1_50);return Color.parseColor(panelLight(c)?"#17251F":"#F4FAF7");}
- static int panelmuted(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral2_600,android.R.color.system_neutral2_200);return Color.parseColor(panelLight(c)?"#54665E":"#ADBCB6");}
- static int panelaccent(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);String[] a={"#99F6D0","#17634E","#D7B9FF","#3779F5","#426947","#FF6168","#AAD59E","#E7E7E7","#F5F5F5","#FBFBFB"};return Color.parseColor(a[style(c)]);}
- static int paneltrack(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_100,android.R.color.system_neutral2_700);return panelLight(c)?Color.rgb(225,232,230):Color.rgb(61,70,73);}
- static int onAccent(Context c){return Color.luminance(accent(c))>.45?Color.rgb(20,35,28):Color.WHITE;}
+ static int panelbg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);if(PanelColors.neutralStyle(style(c)))return panelLight(c)?0xFFF4F4F4:0xFF141414;return Color.parseColor(panelLight(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}
+ static int panelcard(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800);if(PanelColors.neutralStyle(style(c)))return panelLight(c)?0xFFFFFFFF:0xFF242424;return Color.parseColor(panelLight(c)?"#FFFFFF":style(c)==2?"#29213F":"#202729");}
+ static int paneltext(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_900,android.R.color.system_neutral1_50);if(PanelColors.neutralStyle(style(c)))return panelLight(c)?0xFF202020:0xFFF4F4F4;return Color.parseColor(panelLight(c)?"#17251F":"#F4FAF7");}
+ static int panelmuted(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral2_600,android.R.color.system_neutral2_200);if(PanelColors.neutralStyle(style(c)))return panelLight(c)?0xFF606060:0xFFBDBDBD;return Color.parseColor(panelLight(c)?"#54665E":"#ADBCB6");}
+ static int panelaccent(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);if(PanelColors.neutralStyle(style(c)))return PanelColors.fallbackAccent(style(c),panelLight(c));String[] a={"#99F6D0","#17634E","#D7B9FF","#3779F5","#426947","#FF6168","#AAD59E","#E7E7E7","#F5F5F5","#FBFBFB"};return Color.parseColor(a[style(c)]);}
+ static int paneltrack(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_100,android.R.color.system_neutral2_700);if(PanelColors.neutralStyle(style(c)))return PanelColors.fallbackTrack(style(c),panelLight(c));return panelLight(c)?Color.rgb(225,232,230):Color.rgb(61,70,73);}
+ static int onAccent(Context c){return PanelColors.contrast(accent(c));}
  static int accentFor(Context c,int style){
   if(monet(c))return panelaccent(panel(c));
+  if(PanelColors.neutralStyle(style))return PanelColors.fallbackAccent(style,panelLight(c));
   String[] colors={"#99F6D0","#17634E","#D7B9FF","#3779F5","#485D92","#009688","#00668B","#E7E7E7","#F5F5F5","#FBFBFB"};
   return Color.parseColor(colors[Math.max(0,Math.min(9,style))]);
  }
