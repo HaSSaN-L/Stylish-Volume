@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.11
+- Tighten the minimum blur width to the visible slider and icon faces, excluding empty control-column gutters.
+- Track visible bounds during layout, expansion and rail scrolling. Keep height, controls and touch targets unchanged.
+- Reduce extra blur width to 0-16 dp per side and keep independent strength settings.
+
 ## 0.8.10
 - Replace all-around blur area controls with independent compact/extended blur widths. Change only left/right space; height stays fixed.
 - Set the minimum to the full panel and icon border. Remove negative insets that could shrink blur inside controls.
