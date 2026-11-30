@@ -1,10 +1,40 @@
+# Build outputs and local Android configuration
 .gradle/
-build/
-app/build/
+**/build/
 local.properties
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Signing material and local credentials
 *.jks
 *.keystore
-*.apk
-*.zip
-work/
+*.p12
+*.pfx
+*.pem
+*.key
+signing.properties
+keystore.properties
 .env
+.env.*
+!.env.example
+
+# Generated packages, logs, and profiling data
+*.apk
+*.aab
+*.apks
+*.zip
+*.log
+*.hprof
+*-checks.txt
+stylish-volume-log-*.txt
+crash.txt
+diagnostics/
+/VERIFICATION.md
+
+# Local development/publishing tools
+work/
