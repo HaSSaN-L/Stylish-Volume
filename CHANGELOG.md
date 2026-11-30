@@ -12,7 +12,7 @@
 - Keep stream icons with labels and preserve accessible current values, position grids, gestures and volume-key behavior.
 
 ## 0.9
-- Apply the approved icon: two slider bars forming a V, a red level accent, and a small speaker at the top between the bars.
+- Introduce a new icon: two slider bars forming a V, a red level accent, and a small speaker at the top between the bars.
 - Add adaptive regular/round launcher icons and an Android 13+ monochrome layer for system Themed icons / Monet.
 - Supply an original vector source, launcher-size previews and a monochrome notification variant. Document launcher-controlled theming in About and README.
 
@@ -68,10 +68,8 @@
 - Use arrows rather than dots in every panel style: expand points down and collapse points up.
 - Keep the footer under the sliders and center it on the measured main track, including horizontal layout and rail scrolling; clamp it within the panel.
 - Add Medium haptics between Light and Strong, preserving existing saved intensity choices.
-- Simplify recent GitHub release notes by removing the prototype banner, repeated 1.0 paragraph and verification section; use clean ASCII headings.
 
-## 0.8.2 (prototype)
-- Final build/lint and 110 tests passed; phone checks remain pending.
+## 0.8.2
 - Dismiss outside touches at the Dialog dispatch boundary, with explicit non-modal/outside-touch flags and native outside-cancel fallback.
 - Accept level taps and intentional drags beginning on the painted track/thumb; ignore padding and labels. Cross-axis swipes release the gesture for scrolling, and canceled/multi-pointer gestures cannot jump the level.
 - Return the Collapse control below the sliders with an up arrow; reserve footer space in adaptive landscape layouts.
@@ -82,8 +80,7 @@
 - Add a short sound-mode icon fade/scale and selected-mode pulse, respecting the general/system animation settings.
 - Retain the 0.x prototype prerelease status; 1.0 remains reserved.
 
-## 0.8.1 (prototype)
-- Final build/lint and 89 tests passed; phone checks remain pending.
+## 0.8.1
 - Replace improvised Sound/Vibrate/Silent glyphs with official Apache-2.0 Google Material icons, converted to Android vectors without changing their paths.
 - Center the 24-unit icon viewport, style face and ripple mask together; keep ripple feedback off the label area.
 - Replace full-screen blur/dimming with rounded, floating-window background blur limited to the panel. Blur remains optional and off by default.
@@ -96,7 +93,6 @@
 - Keep this a 0.x prerelease; reserve 1.0 for the first user release.
 
 ## 0.8.0
-- Final build/lint and 69 tests passed; phone checks remain pending.
 - Limit recent audio to one app, with no one-minute timeout. Restore it across service restarts until another recent app replaces it.
 - Keep all simultaneous audio apps directly after the main slider; preserve the chosen active-app slot when only one app plays.
 - Align mode and expand buttons to the main slider column at all width presets; align icon/value rows in expanded rails.
@@ -110,7 +106,6 @@
 - Publish feature-focused commits instead of one combined commit.
 
 ## 0.7.0
-- Final build/lint and 55 tests passed; hardware checks remain pending.
 - Keep Enable Stylish Volume at the top of every settings page; disable stops the mixer/panel and restores attenuation while retaining preferences.
 - Split settings into focused pages, keeping the current page and scroll position when preferences change.
 - Separate app appearance from panel styles and provide independent wallpaper-color switches.
@@ -130,36 +125,28 @@
 - Refresh the order editor when detected apps or visible streams change.
 - Add a haptic on/off switch independent from intensity, retaining old Off choices.
 - Add independent 96-320 dp vertical slider height.
-- Build/lint and 36 tests passed. Phone layout checks remain pending.
 
 ## 0.5.0
 - Stylish Volume application, notification, accessibility and setup branding.
 - Preserve package ID, preferences and update signer.
-- Build/lint and 26 tests passed.
 
 ## 0.4.0
 - Ten visual themes and horizontal preview cards.
 - Source-referenced Android geometry and documented inspired styles.
 - Size and positioning options, system-slider switches and haptics.
 - Bottom expand/close controls and guided permission setup.
-- Build/lint and 26 tests passed.
 
 ## 0.3.0
 - Compact expansion, independent orientation, selectable main stream.
 - Expanded system volume controls and Sound/Vibrate/Silent.
 - Paused/recent app retention.
-- Build/lint and 14 tests passed.
 
 ## 0.2.0
 - Material You, Monet and new slider shapes.
 - Zero-volume recovery and system-muted player visibility.
 - Held-key repeat without duplicate-event steps.
-- Build/lint and 6 tests passed.
 
 ## 0.1.0
 - Custom panel and automatic privileged per-app gain.
 - Shizuku/Sui, saved levels, foreground notification and cleanup.
 - Initial themes and optional volume-key handling.
-- Build/lint passed; user later confirmed root-started Shizuku operation.
-
-History reconstructed from saved archives. Publication timestamps are current, not original development dates.
