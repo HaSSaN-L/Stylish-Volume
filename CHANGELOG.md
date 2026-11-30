@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.4
+- Put expanded Collapse beside the slider tracks at the physical screen edge, pointing outward. Keep collapsed Expand below the main slider.
+- Apply wallpaper palettes to every style, including One UI, HyperOS glass, Nothing dots and Nothing app accents. Refresh panel surfaces and controls when Android palette colors change.
+- Simplify Android 11/12/15 style labels, removing OSS and Monet from the names.
+- Distinguish Ring with a ringing-phone icon and Notifications with a bell using official Material vectors.
+
 ## 0.8.3
 - Use arrows rather than dots in every panel style: expand points down and collapse points up.
 - Keep the footer under the sliders and center it on the measured main track, including horizontal layout and rail scrolling; clamp it within the panel.

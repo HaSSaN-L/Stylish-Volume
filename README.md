@@ -4,7 +4,7 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.3) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.4) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
@@ -13,7 +13,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
 - Saved per-app relative volume. Show every playing app and only one recent app; the recent control has no timeout and survives service restarts until another app replaces it.
 - Persistent top enable/disable switch. Turning it off stops the panel and mixer, restores app gain, and keeps preferences.
-- Arrow controls sit underneath the sliders in every style: down to expand and up to collapse. The footer follows the actual main track's center, including orientation changes and horizontal rail scrolling. Tap elsewhere to dismiss.
+- Expand sits below the main slider. When expanded, Collapse sits beside the tracks at the physical screen edge and points outward (left or right). Tap elsewhere to dismiss.
 - Volume responds to taps on the track or thumb and deliberate drags. Labels and empty padding do not change the level, and cross-axis swipes can scroll the panel.
 - Expanded media, ring, notification, alarm, system, call and app sliders.
 - Choose the main stream and the stream adjusted by volume keys.
@@ -21,12 +21,12 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Choose 2-101 total slider positions, including both endpoints. App sliders use the chosen count; system sliders cap it to their real native levels. Volume buttons follow this grid. Turn custom positions off for normal Android levels.
 - Sound-mode changes use a short icon fade/scale, with a small selected-mode pulse. General/system animation settings are respected.
 - Sound, Vibrate and Silent controls with guarded permission handling.
-- Seven panel styles: One UI inspired, Android 15, Android 11, Android 12 / Monet, OxygenOS inspired, Nothing dots and HyperOS glass inspired. Midnight, Paper and Aurora have been removed; old selections fall back to Android 12 / Monet.
+- Seven panel styles: One UI inspired, Android 15, Android 11, Android 12, OxygenOS inspired, Nothing dots and HyperOS glass inspired. Midnight, Paper and Aurora have been removed; old selections fall back to Android 12.
 - Style-specific mode and expand buttons share the main slider's column. Previews show both the slider and its buttons.
-- Official Google Material mode icons use a consistent 24-unit viewport, centered within each style's face and ripple mask.
+- Distinct Ring (ringing phone) and Notifications (bell) icons, plus official Google Material mode icons use a consistent 24-unit viewport, centered within each style's face and ripple mask.
 - Distinct slider geometry: slim One UI rail, Android 11 line/thumb, Android 12 capsule over a stick, Android 15 full pill track, flat-filled OxygenOS, Nothing dots and a broad translucent HyperOS rail.
-- Independent app themes: System, Light, Dark, Pure Black and Nothing (AMOLED black, white text and red accents).
-- Separate app/panel wallpaper-color switches on Android 12+, with fallback palettes on older versions.
+- Independent app themes: System, Light, Dark, Pure Black and Nothing (AMOLED black, white text and red fallback accents).
+- Separate app/panel wallpaper-color switches on Android 12+, including Nothing app accents and every panel style. Fills, rails and glass tint use Android Wallpaper & style colors and refresh when the system palette changes; older versions use fallback palettes.
 - Optional rounded panel-only blur on supported Android 12+ devices; the rest of the screen stays clear. Adjust strength from 0-80 dp with live preview. A separate Animate blur toggle controls gentle radius/surface transitions and respects Android's animation setting. If the system disables blur, only the panel gets a frosted fallback; no full-screen blur or dim layer is used.
 - Subtle optional opening/expansion animations that respect Android's animation setting.
 - Horizontal or vertical controls; Compact, Balanced and Large width presets, plus independent 96-320 dp vertical slider height.
@@ -108,6 +108,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.8.4](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.4) | Edge-side collapse arrow, working wallpaper palettes and distinct alert icons | Build/lint and 127 tests |
 | [0.8.3](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.3) | Consistent footer arrows, track alignment and Medium haptics | Build/lint and 117 tests |
 
 Each release includes an APK, SHA-256 checksum, source snapshot and available diagnostics. Recent versions still need physical-phone checks for appearance, permission lifecycle, rotation, haptics and manufacturer behavior.
