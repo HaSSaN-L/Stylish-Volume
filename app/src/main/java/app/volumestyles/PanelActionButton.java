@@ -2,6 +2,7 @@ package app.volumestyles;
 import android.content.Context;
 import android.graphics.*;
 import android.view.*;
+import android.animation.ValueAnimator;
 /** Consistent icon actions with full-size touch targets. */
 final class PanelActionButton extends View {
  static final int SOUND=0,VIBRATE=1,SILENT=2,EXPAND=3,COLLAPSE=4;
@@ -12,12 +13,18 @@ final class PanelActionButton extends View {
  private final RectF box=new RectF();
  private final Typeface font=Typeface.create("sans-serif",Typeface.NORMAL);
  private int icon;private boolean selected;private final String label;
+ private int previousIcon;private float modeProgress=1;private ValueAnimator modeAnimation;
  PanelActionButton(Context c,int icon,String label,Runnable action){
   super(c);this.icon=icon;this.label=label;setClickable(true);setFocusable(true);setContentDescription(label);
   setOnClickListener(v->{Haptics.tap(c);action.run();});
  }
- void icon(int value,String description){if(icon!=value){icon=value;invalidate();}setContentDescription(description);}
- void selected(boolean value){if(selected!=value){selected=value;invalidate();}setSelected(value);}
+ void icon(int value,String description){
+  if(icon!=value){previousIcon=icon;icon=value;if(modeAnimation!=null)modeAnimation.cancel();
+   if(Motion.enabled(getContext())&&isAttachedToWindow()){modeProgress=0;modeAnimation=ValueAnimator.ofFloat(0,1);modeAnimation.setDuration(140);modeAnimation.addUpdateListener(a->{modeProgress=(Float)a.getAnimatedValue();invalidate();});modeAnimation.start();}else modeProgress=1;invalidate();
+  }setContentDescription(description);
+ }
+ void selected(boolean value){if(selected!=value){selected=value;invalidate();if(value&&Motion.enabled(getContext())&&isAttachedToWindow())animate().scaleX(1.05f).scaleY(1.05f).setDuration(70).withEndAction(()->animate().scaleX(1).scaleY(1).setDuration(80).start()).start();}setSelected(value);}
+ @Override protected void onDetachedFromWindow(){if(modeAnimation!=null)modeAnimation.cancel();animate().cancel();super.onDetachedFromWindow();}
  @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
   super.onSizeChanged(w,h,oldw,oldh);Context c=getContext();float d=getResources().getDisplayMetrics().density;ButtonFrame f=ButtonFrame.of(Ui.style(c));
   int left=Math.round((w-f.width*d)/2),top=Math.round(ButtonFrame.centerY(h,!label.isEmpty(),d)-f.height*d/2);
@@ -43,7 +50,8 @@ final class PanelActionButton extends View {
   else if(style==3){if(selected){box.set(cx-19*d,cy-16*d,cx+19*d,cy+16*d);c.drawRoundRect(box,12*d,12*d,paint);}}
   else c.drawCircle(cx,cy,19*d,paint);
   paint.setAlpha(255);paint.setColor(highlight?Ui.onAccent(getContext()):Ui.text(getContext()));paint.setStrokeWidth((style==3?1.5f:1.8f)*d);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
-  glyph.draw(c,paint,icon,style,cx,cy,d,getContext());
+  if(modeProgress<1){paint.setAlpha(Math.round(255*(1-modeProgress)));glyph.draw(c,paint,previousIcon,style,cx,cy,d,getContext());paint.setAlpha(Math.round(255*modeProgress));glyph.draw(c,paint,icon,style,cx,cy,d*(.92f+.08f*modeProgress),getContext());paint.setAlpha(255);}
+  else glyph.draw(c,paint,icon,style,cx,cy,d,getContext());
   if(!label.isEmpty()){paint.setStyle(Paint.Style.FILL);paint.setColor(Ui.text(getContext()));paint.setTextSize(11*d);paint.setTypeface(font);paint.setTextAlign(Paint.Align.CENTER);c.drawText(label,cx,getHeight()-7*d,paint);}
  }
 }

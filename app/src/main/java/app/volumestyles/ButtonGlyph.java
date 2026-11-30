@@ -8,11 +8,11 @@ final class ButtonGlyph {
  private final RectF bounds=new RectF();
  private final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
  private int lastIcon=-1,lastStyle=-1;
- private int drawableIcon=-1;private Drawable modeDrawable;
+ private final Drawable[] modes=new Drawable[3];
  void draw(Canvas c,Paint paint,int icon,int style,float x,float y,float density,Context context){
   if(icon>=PanelActionButton.SOUND&&icon<=PanelActionButton.SILENT){
-   if(modeDrawable==null||drawableIcon!=icon){drawableIcon=icon;modeDrawable=context.getDrawable(icon==PanelActionButton.SOUND?R.drawable.ic_mode_sound:icon==PanelActionButton.VIBRATE?R.drawable.ic_mode_vibrate:R.drawable.ic_mode_silent).mutate();modeDrawable.setBounds(-12,-12,12,12);}
-   modeDrawable.setTint(paint.getColor());c.save();c.translate(x,y);c.scale(density,density);modeDrawable.draw(c);c.restore();return;
+   if(modes[icon]==null){modes[icon]=context.getDrawable(icon==PanelActionButton.SOUND?R.drawable.ic_mode_sound:icon==PanelActionButton.VIBRATE?R.drawable.ic_mode_vibrate:R.drawable.ic_mode_silent).mutate();modes[icon].setBounds(-12,-12,12,12);}Drawable modeDrawable=modes[icon];
+   modeDrawable.setTint(paint.getColor());modeDrawable.setAlpha(paint.getAlpha());c.save();c.translate(x,y);c.scale(density,density);modeDrawable.draw(c);c.restore();return;
   }
   if(icon!=lastIcon||style!=lastStyle){lastIcon=icon;lastStyle=style;prepare(icon,style);}
   c.save();c.translate(x,y);c.scale(density,density);c.translate(ButtonFrame.centerOffset(bounds.left,bounds.right),ButtonFrame.centerOffset(bounds.top,bounds.bottom));paint.setStyle(Paint.Style.FILL);c.drawPath(fill,paint);c.restore();
