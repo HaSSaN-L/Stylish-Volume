@@ -18,7 +18,7 @@ final class PanelView extends LinearLayout {
  private final Map<Integer,StyleSlider> appSliders=new HashMap<>();
  private final Map<Integer,TextView> appValues=new HashMap<>();
  private String signature="";
- private int displayedMain=-1;
+ private int displayedMain=-1,renderedPalette;
  public PanelView(Context c){this(c,false);}
  PanelView(Context c,boolean floating){this(Ui.panel(c),floating,true);}
  private PanelView(Context c,boolean floating,boolean scoped){
@@ -30,6 +30,7 @@ final class PanelView extends LinearLayout {
  private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
  void refreshSurface(){boolean localBlur=floating&&MixerService.prefs(c).getBoolean("background_blur",false);setBackground(!localBlur&&(!floating||(expanded&&MixerService.prefs(c).getBoolean("expanded_background",true)))?Ui.panelBackground(c):null);}
  private void render(){
+  renderedPalette=Ui.panelPalette(c);
   removeAllViews();streamSliders.clear();streamValues.clear();streamRanges.clear();appSliders.clear();appValues.clear();modeButtons.clear();compactMode=null;signature="";
   int p=Ui.dp(c,expanded?10:4);setPadding(p,p,p,p);refreshSurface();
   int main=PanelOptions.effectiveMain(c);displayedMain=main;
@@ -128,7 +129,7 @@ final class PanelView extends LinearLayout {
  @Override public boolean dispatchTouchEvent(MotionEvent e){if(floating){if(e.getAction()==MotionEvent.ACTION_OUTSIDE){if(MixerService.instance!=null)MixerService.instance.hide();return true;}extend();}return super.dispatchTouchEvent(e);}
  void update(){
   if(apps==null)return;
-  if(!dragging&&displayedMain!=PanelOptions.effectiveMain(c)){render();if(floating&&MixerService.instance!=null)MixerService.instance.resizePanel();return;}
+  if(!dragging&&(displayedMain!=PanelOptions.effectiveMain(c)||renderedPalette!=Ui.panelPalette(c))){render();if(floating&&MixerService.instance!=null)MixerService.instance.resizePanel();return;}
   if(!dragging)for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
    int n=SystemSound.level(c,e.getKey());VolumePositions.Range range=streamRanges.get(e.getKey());e.getValue().progress(range.position(n));streamValues.get(e.getKey()).setText(n+" / "+range.max);
   }

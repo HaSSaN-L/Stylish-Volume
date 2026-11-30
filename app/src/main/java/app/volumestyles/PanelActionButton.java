@@ -40,10 +40,10 @@ final class PanelActionButton extends View {
   int style=Ui.style(getContext());boolean highlight=selected||label.isEmpty()&&icon<=SILENT&&(style==4||style==6);
   paint.setStyle(Paint.Style.FILL);paint.setColor(highlight?Ui.accent(getContext()):Ui.track(getContext()));
   if(style==8){
-   if(selected)c.drawCircle(cx,cy,16*d,paint);paint.setColor(Ui.text(getContext()));
+   if(selected)c.drawCircle(cx,cy,16*d,paint);paint.setColor(Ui.monet(getContext())?Ui.accent(getContext()):Ui.text(getContext()));
    for(int i=0;i<20;i++){double angle=i*Math.PI/10;c.drawCircle(cx+(float)Math.cos(angle)*19*d,cy+(float)Math.sin(angle)*19*d,1*d,paint);}
   }else if(style==9){
-   paint.setColor(highlight?0xDDEEF3FA:0x997C818A);box.set(cx-26*d,cy-17*d,cx+26*d,cy+17*d);c.drawRoundRect(box,14*d,14*d,paint);
+   paint.setColor(Ui.monet(getContext())?(highlight?Ui.accent(getContext()):PanelColors.alpha(Ui.track(getContext()),170)):(highlight?0xDDEEF3FA:0x997C818A));box.set(cx-26*d,cy-17*d,cx+26*d,cy+17*d);c.drawRoundRect(box,14*d,14*d,paint);
    paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(d*.7f);paint.setColor(0x66FFFFFF);c.drawRoundRect(box,14*d,14*d,paint);paint.setStyle(Paint.Style.FILL);
   }else if(style==7){paint.setAlpha(highlight?255:170);box.set(cx-19*d,cy-17*d,cx+19*d,cy+17*d);c.drawRoundRect(box,14*d,14*d,paint);}
   else if(style==5){box.set(cx-19*d,cy-19*d,cx+19*d,cy+19*d);c.drawRoundRect(box,12*d,12*d,paint);}

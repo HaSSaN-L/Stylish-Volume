@@ -14,7 +14,7 @@ final class OverlayPanelWindow {
  private final Context c;private final Dialog dialog;private final Window window;private final View content;
  private final GradientDrawable surface=new GradientDrawable();
  private ValueAnimator animation;private float radius,alpha;private int targetRadius=-1,targetAlpha=-1;
- private boolean dismissing;
+ private boolean dismissing;private int surfaceTint;
  OverlayPanelWindow(Context c,View content,Runnable outside,Consumer<OverlayPanelWindow> dismissed){
   this.c=Ui.panel(c);this.content=content;
   dialog=new Dialog(c,R.style.VolumeOverlay){
@@ -42,14 +42,14 @@ final class OverlayPanelWindow {
   int level=BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16));
   int nextRadius=BlurOptions.targetRadius(requested,available,level,c.getResources().getDisplayMetrics().density);
   int nextAlpha=BlurOptions.surfaceAlpha(requested,available,level);
-  if(nextRadius==targetRadius&&nextAlpha==targetAlpha)return;
+  if(nextRadius==targetRadius&&nextAlpha==targetAlpha){if(surfaceTint!=Ui.card(c))apply(radius,alpha);return;}
   targetRadius=nextRadius;targetAlpha=nextAlpha;
   transition(nextRadius,nextAlpha,canAnimate(),null);
  }
  private boolean canAnimate(){return Motion.enabled(c)&&MixerService.prefs(c).getBoolean("blur_animation",true);}
  private void apply(float value,float opacity){
   radius=value;alpha=opacity;
-  surface.setColor((Math.round(opacity)<<24)|(Ui.card(c)&0x00FFFFFF));
+  surfaceTint=Ui.card(c);surface.setColor((Math.round(opacity)<<24)|(surfaceTint&0x00FFFFFF));
   if(Build.VERSION.SDK_INT>=31)window.setBackgroundBlurRadius(Math.round(value));
  }
  private void cancelAnimation(){if(animation!=null){animation.removeAllListeners();animation.cancel();animation=null;}}

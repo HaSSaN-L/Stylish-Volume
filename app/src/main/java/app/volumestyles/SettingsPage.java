@@ -28,14 +28,15 @@ final class SettingsPage extends LinearLayout {
  private void appAppearance(){
   section("App theme","Changes these settings screens independently from the floating volume panel.");
   choice("Theme",Ui.APP_THEMES,Ui.appTheme(c),i->{MixerService.prefs(c).edit().putInt("app_theme",i).apply();changed.run();});
-  addView(Ui.text(c,"Pure Black uses a black canvas. Nothing keeps the same AMOLED canvas with white text, red accents and monospace details.",13,Ui.muted(c)));
-  Switch monet=toggle("Wallpaper colors for the app","app_monet",true);monet.setEnabled(Build.VERSION.SDK_INT>=31&&Ui.appTheme(c)!=4);
-  addView(Ui.text(c,"Available on Android 12+. Nothing keeps its red accent. Your panel has its own wallpaper-color switch.",12,Ui.muted(c)));
+  addView(Ui.text(c,"Pure Black and Nothing keep a black AMOLED canvas. Nothing adds monospace details and red accents when wallpaper colors are off.",13,Ui.muted(c)));
+  Switch monet=toggle("Wallpaper colors for the app","app_monet",true);monet.setEnabled(Build.VERSION.SDK_INT>=31);
+  addView(Ui.text(c,"Uses the palette selected in Android Wallpaper & style on Android 12+. The panel has its own wallpaper-color switch.",12,Ui.muted(c)));
  }
  private void panelStyle(){
   section("Volume panel","Select a style below. The settings app keeps its own theme.");
   addView(new StylePicker(c,changed));
   Switch monet=toggle("Wallpaper colors for the panel","monet",true);monet.setEnabled(Build.VERSION.SDK_INT>=31);
+  addView(Ui.text(c,"Uses your Android Wallpaper & style palette for slider fills, icons and surfaces. Available on Android 12+.",12,Ui.muted(c)));
   section("Panel surface","The collapsed panel has no outer card. Give expanded controls a soft background for readability.");
   toggle("Soft background when expanded","expanded_background",true);
   section("Blur around the panel","Optional blur inside the rounded slider panel only. The rest of the screen stays clear. Android 12+ and device support are required.");

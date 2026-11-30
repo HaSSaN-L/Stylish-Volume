@@ -7,7 +7,7 @@ import android.os.Build;
 import android.view.View;
 import android.widget.*;
 final class Ui {
- static final String[] STYLES={"One UI inspired","Android 15 (OSS)","Android 11 (OSS)","Android 12 / Monet","OxygenOS inspired","Nothing dots","HyperOS glass"};
+ static final String[] STYLES={"One UI inspired","Android 15","Android 11","Android 12","OxygenOS inspired","Nothing dots","HyperOS glass"};
  static final int[] STYLE_IDS={3,4,5,6,7,8,9};
  static final String[] APP_THEMES={"System","Light","Dark","Pure Black","Nothing"};
  static final class PanelContext extends ContextWrapper {
@@ -22,13 +22,13 @@ final class Ui {
   if(c instanceof PanelContext)return panelLight(c);
   int mode=appTheme(c);return mode==1||(mode==0&&(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES);
  }
- static boolean appMonet(Context c){return Build.VERSION.SDK_INT>=31&&appTheme(c)!=4&&MixerService.prefs(c).getBoolean("app_monet",true);}
+ static boolean appMonet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("app_monet",true);}
  static int appSys(Context c,int l,int d){return c.getColor(light(c)?l:d);}
  static int bg(Context c){if(c instanceof PanelContext)return panelbg(c);if(appTheme(c)>=3)return Color.BLACK;return appMonet(c)?appSys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900):Color.parseColor(light(c)?"#F3F4F7":"#101416");}
  static int card(Context c){if(c instanceof PanelContext)return panelcard(c);if(appTheme(c)>=3)return Color.rgb(12,12,12);return appMonet(c)?appSys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800):Color.parseColor(light(c)?"#FFFFFF":"#202729");}
  static int text(Context c){if(c instanceof PanelContext)return paneltext(c);return light(c)?Color.rgb(25,28,29):Color.rgb(245,245,245);}
  static int muted(Context c){if(c instanceof PanelContext)return panelmuted(c);return light(c)?Color.rgb(87,96,99):Color.rgb(174,180,182);}
- static int accent(Context c){if(c instanceof PanelContext)return panelaccent(c);if(appTheme(c)==4)return Color.rgb(233,58,48);return appMonet(c)?appSys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200):Color.rgb(87,167,146);}
+ static int accent(Context c){if(c instanceof PanelContext)return panelaccent(c);if(appMonet(c))return appSys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);return appTheme(c)==4?Color.rgb(233,58,48):Color.rgb(87,167,146);}
  static int track(Context c){if(c instanceof PanelContext)return paneltrack(c);return light(c)?Color.rgb(220,226,226):Color.rgb(44,47,49);}
  static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  static int style(Context c){if(c instanceof PanelContext&&((PanelContext)c).previewStyle>=3)return ((PanelContext)c).previewStyle;int saved=MixerService.prefs(c).getInt("style",6);return saved>=3&&saved<=9?saved:6;}
@@ -50,11 +50,13 @@ final class Ui {
  static GradientDrawable panelBackground(Context c){
   if(style(c)==9){
    boolean blur=Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("background_blur",false)&&c.getSystemService(android.view.WindowManager.class).isCrossWindowBlurEnabled();
-   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,blur?new int[]{0xA0828790,0x90717680}:new int[]{0xEF555A63,0xEF41464E});
+   PanelColors colors=panelColors(c,9);GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,monet(c)?new int[]{PanelColors.alpha(colors.glassTop,blur?160:239),PanelColors.alpha(colors.glassBottom,blur?144:239)}:blur?new int[]{0xA0828790,0x90717680}:new int[]{0xEF555A63,0xEF41464E});
    glass.setCornerRadius(dp(c,18));glass.setStroke(dp(c,1),0x55FFFFFF);return glass;
   }
-  return shape(c,style(c)==8?Color.rgb(29,29,29):card(c),panelRadius(c));
+  return shape(c,style(c)==8&&!monet(c)?Color.rgb(29,29,29):card(c),panelRadius(c));
  }
+ static PanelColors panelColors(Context c,int style){return new PanelColors(style,monet(c),panelLight(c),accentFor(c,style),paneltrack(c),panelcard(c));}
+ static int panelPalette(Context c){int hash=31*style(c)+(monet(c)?1:0);hash=31*hash+panelaccent(c);hash=31*hash+paneltrack(c);hash=31*hash+paneltext(c);return 31*hash+panelcard(c);}
  static int panelRadius(Context c){return style(c)==9?18:style(c)==5?16:style(c)==3?24:26;}
  static boolean vertical(Context c){return MixerService.prefs(c).getBoolean("vertical_sliders",false);}
  static int palette(Context c){return bg(c)^accent(c)^card(c);}

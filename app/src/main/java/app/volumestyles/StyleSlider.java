@@ -15,6 +15,7 @@ final class StyleSlider extends View {
  private int stream=3;
  private boolean zeroMutes=true;
  private LinearGradient glass;
+ private int colorKey;private PanelColors colors;
  private SliderGeometry geometry;
  private int geometryStyle=-1;
  private final boolean vertical;
@@ -31,13 +32,14 @@ final class StyleSlider extends View {
  private float d(float n){return Ui.dp(getContext(),n);}
  @Override protected void onMeasure(int w,int h){setMeasuredDimension(resolveSize((int)d(vertical?64:220),w),resolveSize((int)d(vertical?190:60),h));}
  private void color(int c){p.setShader(null);p.setColor(c);p.setAlpha(Math.round(Color.alpha(c)*(isEnabled()?1f:.37f)));}
- @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);glass=new LinearGradient(0,0,w,h,new int[]{0xB8B8BCC3,0x887B8089,0xB89DA2AA},null,Shader.TileMode.CLAMP);}
+ @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);colors=null;}
  // Visual geometry follows Volume++ Android 11/12/15 render modes.
  @Override protected void onDraw(Canvas canvas){
   super.onDraw(canvas);
   int style=previewStyle>=0?previewStyle:Ui.style(getContext());
-  int accent=Ui.accentFor(getContext(),style),track=Ui.track(getContext());
-  if(style==9){accent=0xEAF8FCFF;track=0x886A707A;}
+  int key=Ui.panelPalette(getContext())*31+style;
+  if(colors==null||key!=colorKey){colorKey=key;colors=Ui.panelColors(getContext(),style);glass=new LinearGradient(0,0,Math.max(1,getWidth()),Math.max(1,getHeight()),Ui.monet(getContext())?new int[]{colors.glassTop,colors.glassBottom}:new int[]{0xB8B8BCC3,0x887B8089,0xB89DA2AA},null,Shader.TileMode.CLAMP);}
+  int accent=colors.fill,track=colors.track;
   float f=progress/(float)max;
   if(geometryStyle!=style){geometryStyle=style;geometry=SliderGeometry.of(style);}
   float length=vertical?getHeight()-d(20):getWidth()-d(20);
@@ -46,7 +48,7 @@ final class StyleSlider extends View {
    int count=16,filled=Math.round(f*count);
    float gap=length/(count-1),radius=Math.min(d(3.8f),gap*.38f);
    for(int i=0;i<count;i++){
-    color(i<filled?accent:Color.rgb(76,76,76));
+    color(i<filled?accent:track);
     float point=vertical?d(10)+length-gap*i:d(10)+gap*i;
     canvas.drawCircle(vertical?center:point,vertical?point:center,radius,p);
    }
@@ -71,16 +73,16 @@ final class StyleSlider extends View {
    color(Ui.muted(getContext()));
    if(vertical)canvas.drawRoundRect(center-d(2),start,center+d(2),end,d(2),d(2),p);
    else canvas.drawRoundRect(start,center-d(2),end,center+d(2),d(2),d(2),p);
-  }else{color(style==3?(Ui.light(getContext())?0xFFD9DADD:0xFF44464B):track);if(style==9){p.setShader(glass);p.setAlpha(isEnabled()?255:95);}canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);}
+  }else{color(track);if(style==9){p.setShader(glass);p.setAlpha(isEnabled()?255:95);}canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);}
   float fill=geometry.fill(length,f,thickness);
   filled.set(rect);
   if(vertical)filled.top=end-fill;else filled.right=start+fill;
-  color(style==3&&!Ui.monet(getContext())?(Ui.light(getContext())?0xFF55575C:0xFFE9EAED):accent);
+  color(accent);
   if(geometry.capsule)canvas.drawRoundRect(filled,radius,radius,p);
   else {clip.reset();clip.addRoundRect(rect,radius,radius,Path.Direction.CW);canvas.save();canvas.clipPath(clip);canvas.drawRect(filled,p);canvas.restore();}
-  int content=Color.luminance(accent)>.35?Color.rgb(20,28,36):Color.WHITE;
+  int content=colors.icon;
   float x=vertical?center:(geometry.leadingIcon?filled.right-thickness/2:start+thickness/2),y=vertical?(geometry.leadingIcon?filled.top+thickness/2:end-thickness/2):center;
-  if(style!=3)glyph.draw(canvas,p,x,y,d(1),style==9?0xFF376CC6:(!geometry.capsule&&f<.18f?Ui.text(getContext()):content),stream,progress==0&&zeroMutes);
+  if(style!=3)glyph.draw(canvas,p,x,y,d(1),!geometry.capsule&&f<.18f?Ui.text(getContext()):content,stream,progress==0&&zeroMutes);
   if(style==9){color(0x77FFFFFF);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));canvas.drawRoundRect(rect,radius,radius,p);p.setStyle(Paint.Style.FILL);}
  }
  private boolean hit(float x,float y){SliderGeometry g=SliderGeometry.of(Ui.style(getContext()));float thickness=g.line?14:g.dots?8:g.thickness;if(!vertical)thickness=Math.min(thickness,getHeight()/getResources().getDisplayMetrics().density-14);return PanelInteraction.hit(vertical,getWidth(),getHeight(),x,y,d(thickness),d(10),d(4));}
