@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.3
+- Use arrows rather than dots in every panel style: expand points down and collapse points up.
+- Keep the footer under the sliders and center it on the measured main track, including horizontal layout and rail scrolling; clamp it within the panel.
+- Add Medium haptics between Light and Strong, preserving existing saved intensity choices.
+- Simplify recent GitHub release notes by removing the prototype banner, repeated 1.0 paragraph and verification section; use clean ASCII headings.
+
 ## 0.8.2 (prototype)
 - Final build/lint and 110 tests passed; phone checks remain pending.
 - Dismiss outside touches at the Dialog dispatch boundary, with explicit non-modal/outside-touch flags and native outside-cancel fallback.

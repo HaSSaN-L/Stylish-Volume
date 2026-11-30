@@ -4,7 +4,7 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.3) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
@@ -13,7 +13,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
 - Saved per-app relative volume. Show every playing app and only one recent app; the recent control has no timeout and survives service restarts until another app replaces it.
 - Persistent top enable/disable switch. Turning it off stops the panel and mixer, restores app gain, and keeps preferences.
-- Compact main slider with expansion/collapse underneath the sliders. The expanded Collapse arrow points up. Tap elsewhere on the screen to dismiss; outside touches continue to the underlying app.
+- Arrow controls sit underneath the sliders in every style: down to expand and up to collapse. The footer follows the actual main track's center, including orientation changes and horizontal rail scrolling. Tap elsewhere to dismiss.
 - Volume responds to taps on the track or thumb and deliberate drags. Labels and empty padding do not change the level, and cross-axis swipes can scroll the panel.
 - Expanded media, ring, notification, alarm, system, call and app sliders.
 - Choose the main stream and the stream adjusted by volume keys.
@@ -34,7 +34,7 @@ All 0.x builds are prototypes. **1.0 is reserved for the first user release and 
 - Adaptive placement uses current display bounds, system bars and cutouts. Rotation/resizing reclamps the window and shortens vertical tracks as needed without overwriting your saved height.
 - Individual extra system-slider switches and saved ordering with up/down arrows. The main slider stays first. One playing app uses the Active audio app slot; multiple playing apps group immediately after the main slider. No package-by-package setup is needed.
 - Recent app position: Default follows normal ordering; First places the single recent app immediately after the main slider, ahead of other expanded controls.
-- An explicit haptics on/off switch with separate Light/Strong intensity; feedback is rate-limited and respects touch-vibration settings.
+- An explicit haptics on/off switch with Light, Medium and Strong intensity; feedback is rate-limited and respects touch-vibration settings. Existing Light/Strong preferences are preserved.
 - Guided first-launch setup with live, disabled Granted buttons.
 - Separate pages for app appearance, panel style, layout, controls, feedback, permissions and the live mixer.
 
@@ -108,6 +108,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.8.3](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.3) | Consistent footer arrows, track alignment and Medium haptics | Build/lint and 117 tests |
 
 Each release includes an APK, SHA-256 checksum, source snapshot and available diagnostics. Recent versions still need physical-phone checks for appearance, permission lifecycle, rotation, haptics and manufacturer behavior.
 
