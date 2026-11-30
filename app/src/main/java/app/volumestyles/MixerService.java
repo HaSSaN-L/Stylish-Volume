@@ -24,6 +24,7 @@ public final class MixerService extends Service {
     public volatile String detail = "";
     public volatile boolean ready;
     private volatile IAudioBridge bridge;
+    private final AppVolumeSession appVolumeSession=new AppVolumeSession();
     private boolean binding;
     public volatile boolean mediaMuted;
     private final RecentApps<AppRow> recent = new RecentApps<>();
@@ -93,7 +94,7 @@ public final class MixerService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, MixerService.class).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, "mixer").setSmallIcon(R.drawable.ic_volume)
-            .setContentTitle("Stylish Volume enabled").setContentText("Detecting media apps automatically")
+            .setContentTitle("Stylish Volume enabled").setContentText("Your volume panel is running")
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
@@ -105,7 +106,7 @@ public final class MixerService extends Service {
     }
 
     private void bind() {
-        if (closing || binding || bridge != null) return;
+        if (closing || binding || bridge != null || !PerAppVolume.enabled(this)) return;
         if (!Shizuku.pingBinder()) { status = "Start Shizuku or Sui, then grant access"; return; }
         try {
             if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
@@ -123,6 +124,12 @@ public final class MixerService extends Service {
 
     private void refresh() {
         if (closing) return;
+        if(!PerAppVolume.enabled(this)){
+            ready=false;rows=Collections.emptyList();activeTokens=Collections.emptyList();
+            try{appVolumeSession.restore();status="Volume panel enabled";detail="Per-app volume is off. System sliders remain available.";}
+            catch(Exception error){status="Restoring app volume...";detail=error.toString();}
+            main.post(()->{if(panel!=null){panel.update();refreshPanelLayout();}});return;
+        }
         IAudioBridge remote = bridge;
         if (remote == null) { main.post(this::bind); return; }
         try {
@@ -137,7 +144,7 @@ public final class MixerService extends Service {
                     levels.put(Integer.toString(uid), ((Number) item.getValue()).floatValue() / 100f);
                 } catch (PackageManager.NameNotFoundException ignored) { }
             }
-            JSONObject response = new JSONObject(remote.snapshot(levels.toString()));
+            JSONObject response = new JSONObject(appVolumeSession.snapshot(remote,levels.toString()));
             if (!response.optBoolean("ok")) {
                 ready = false; rows = Collections.emptyList(); status = "Audio control unavailable on this device";
                 detail = response.optString("error");
@@ -211,6 +218,7 @@ public final class MixerService extends Service {
     }
 
     public void setLevel(AppRow row, int level) {
+        if(!PerAppVolume.enabled(this))return;
         // Android assigns shared UIDs to some packages; they must share a gain.
         String[] names = getPackageManager().getPackagesForUid(row.uid);
         android.content.SharedPreferences.Editor edit = prefs(this).edit();
@@ -303,7 +311,7 @@ public final class MixerService extends Service {
         closingWindows.clear();
         Shizuku.removeBinderReceivedListener(received); Shizuku.removeBinderDeadListener(dead);
         worker.execute(() -> {
-            try { if (bridge != null) bridge.restore(); } catch (Exception ignored) { }
+            try { appVolumeSession.restore(); } catch (Exception ignored) { }
             try { Shizuku.unbindUserService(args, connection, true); } catch (Exception ignored) { }
         });
         worker.shutdown();

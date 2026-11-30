@@ -75,6 +75,8 @@ final class SettingsPage extends LinearLayout {
    check.setOnCheckedChangeListener((b,value)->{MixerService.prefs(c).edit().putBoolean("stream_visible_"+stream,value).apply();Haptics.tap(c);changed.run();});addView(check);
   }
   section("Automatic app control","One playing app uses your Active audio app position. When several apps play, they all appear immediately after the main slider. Only the most recent paused app is kept; no app-by-app setup is needed.");
+  toggle("Per-app volume","per_app_volume",true);
+  addView(Ui.text(c,"Optional. Requires Shizuku or Sui when enabled. Turn it off to restore app volume and use only the system sliders. Saved app levels are kept for next time.",13,Ui.muted(c)));
   addView(new PanelOrderEditor(c,changed));
   choice("Recent app position",new String[]{"Default","First (after main)"},MixerService.prefs(c).getBoolean("recent_first",false)?1:0,i->{MixerService.prefs(c).edit().putBoolean("recent_first",i==1).apply();changed.run();});
  }

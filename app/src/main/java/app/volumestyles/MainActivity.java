@@ -64,7 +64,7 @@ public final class MainActivity extends Activity {
   enabled.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{Ui.accent(this),Ui.muted(this)}));
   root.addView(enabled);enabled.setOnCheckedChangeListener((b,value)->{
    if(syncing)return;
-   if(value){pendingEnable=true;if(hasAccess()){enable();pendingEnable=false;}else{syncing=true;enabled.setChecked(false);syncing=false;requestAccess();}}
+   if(value){pendingEnable=true;if(!PerAppVolume.enabled(this)||hasAccess()){enable();pendingEnable=false;}else{syncing=true;enabled.setChecked(false);syncing=false;requestAccess();}}
    else {pendingEnable=false;MixerService.prefs(this).edit().putBoolean("enabled",false).apply();if(MixerService.instance!=null)MixerService.instance.hide();stopService(new Intent(this,MixerService.class));}
    update();
   });
@@ -77,7 +77,7 @@ public final class MainActivity extends Activity {
     if(permissionSetup.getParent()!=null)((ViewGroup)permissionSetup.getParent()).removeView(permissionSetup);
     page.addView(permissionSetup);break;
    case "Live mixer":
-    page.addView(Ui.text(this,"All playing apps appear automatically, with only the latest recent app kept below. Muted playback still counts as active.",14,Ui.muted(this)));Ui.gap(page,16);
+    page.addView(Ui.text(this,PerAppVolume.enabled(this)?"All playing apps appear automatically, with only the latest recent app kept below. Muted playback still counts as active.":"Per-app volume is off. Enable it in Volume controls to show app sliders.",14,Ui.muted(this)));Ui.gap(page,16);
     mixer=new PanelView(this,false);page.addView(mixer);break;
    case "About":about(page);break;
    default:page.addView(new SettingsPage(this,currentPage,this::settingsChanged));break;
@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
   syncing=true;enabled.setChecked(MixerService.prefs(this).getBoolean("enabled",false));syncing=false;
   MixerService service=MixerService.instance;
   if(status!=null)status.setText(!enabled.isChecked()?"Stylish Volume off":service==null?"Starting…":service.status);
-  if(detail!=null)detail.setText(service==null?"Enable once. Any playing app appears automatically.":service.detail);
+  if(detail!=null)detail.setText(service==null?(PerAppVolume.enabled(this)?"Enable once. Any playing app appears automatically.":"Enable the volume panel. Per-app volume is off."):service.detail);
   if(permissionSetup!=null)permissionSetup.refresh();if(mixer!=null)mixer.update();
  }
  private void toast(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}

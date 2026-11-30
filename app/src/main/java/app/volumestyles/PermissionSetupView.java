@@ -20,7 +20,7 @@ final class PermissionSetupView extends LinearLayout {
   addView(Ui.text(a,"Permissions and setup",19,Ui.text(a)));Ui.gap(this,8);
   addView(Ui.text(a,"Granted permissions are locked here. Android settings remain available if you need to revoke access.",12,Ui.muted(a)));Ui.gap(this,12);
   add("Notifications","Shows the running-mixer notification.",()->Build.VERSION.SDK_INT<33||a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED,()->{if(Build.VERSION.SDK_INT>=33)a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},20);});
-  add("Shizuku / Sui audio access","Needed for independent app volume. Start Shizuku or Sui before connecting.",()->{try{return Shizuku.pingBinder()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}catch(Exception e){return false;}},shizuku);
+  add("Shizuku / Sui audio access (per-app volume)","Only needed when Per-app volume is enabled. Start Shizuku or Sui before connecting.",()->{try{return Shizuku.pingBinder()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}catch(Exception e){return false;}},shizuku);
   add("Display over other apps","Shows your chosen volume panel over other apps.",()->Settings.canDrawOverlays(a),()->a.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+a.getPackageName()))));
   add("Volume buttons","Enable Stylish Volume buttons in Accessibility. It handles volume keys without reading screen contents. For a sideloaded app Android may first require App info > Allow restricted settings.",()->buttons(a),()->a.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
   add("Sound mode access (optional)","Some devices require Do Not Disturb access for Sound / Vibrate / Silent changes.",()->a.getSystemService(NotificationManager.class).isNotificationPolicyAccessGranted(),()->a.startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)));
@@ -42,7 +42,7 @@ final class PermissionSetupView extends LinearLayout {
  void start(){guided=true;waiting=false;next=0;advance();}
  void returned(){refresh();if(guided&&waiting){waiting=false;postDelayed(this::advance,450);}}
  private void advance(){
-  if(!guided)return;while(next<items.size()&&items.get(next).granted.getAsBoolean())next++;
+  if(!guided)return;while(next<items.size()&&(items.get(next).granted.getAsBoolean()||items.get(next).name.startsWith("Shizuku")&&!PerAppVolume.enabled(a)))next++;
   if(next>=items.size()){guided=false;Toast.makeText(a,"Setup review complete",Toast.LENGTH_SHORT).show();return;}
   Item i=items.get(next++);new AlertDialog.Builder(a).setTitle(i.name).setMessage(i.why)
    .setPositiveButton("Enable",(d,w)->{waiting=true;try{i.action.run();}catch(Exception e){waiting=false;Toast.makeText(a,"Open Android settings to finish this permission",Toast.LENGTH_LONG).show();advance();}})
