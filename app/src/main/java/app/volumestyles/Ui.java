@@ -33,7 +33,9 @@ final class Ui {
  static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  static int style(Context c){if(c instanceof PanelContext&&((PanelContext)c).previewStyle>=3)return ((PanelContext)c).previewStyle;int saved=MixerService.prefs(c).getInt("style",6);return saved>=3&&saved<=9?saved:6;}
  static boolean monet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("monet",true);}
- static boolean blurRequested(Context c,boolean expanded){return BlurOptions.enabled(MixerService.prefs(c).getBoolean("background_blur",false),MixerService.prefs(c).getBoolean("blur_expanded_only",false),expanded);}
+ static boolean panelBlur(Context c){SharedPreferences p=MixerService.prefs(c);return p.getBoolean("blur_panel",p.getBoolean("background_blur",false)&&!p.getBoolean("blur_expanded_only",false));}
+ static boolean extendedBlur(Context c){SharedPreferences p=MixerService.prefs(c);return p.getBoolean("blur_extended_panel",p.getBoolean("background_blur",false));}
+ static boolean blurRequested(Context c,boolean expanded){return BlurOptions.enabled(panelBlur(c),extendedBlur(c),expanded);}
  static boolean panelLight(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||PanelColors.neutralStyle(style(c)))return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
  static int sys(Context c,int l,int d){return c.getColor(panelLight(c)?l:d);}
  static int panelbg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);if(PanelColors.neutralStyle(style(c)))return panelLight(c)?0xFFF4F4F4:0xFF141414;return Color.parseColor(panelLight(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}

@@ -12,8 +12,9 @@ final class SettingsPage extends LinearLayout {
  private final java.util.function.Consumer<Boolean> blurListener=enabled->post(this::refreshBlurStatus);
  @Override protected void onAttachedToWindow(){super.onAttachedToWindow();if(Build.VERSION.SDK_INT>=31&&blurStatus!=null)c.getSystemService(WindowManager.class).addCrossWindowBlurEnabledListener(blurListener);}
  @Override protected void onDetachedFromWindow(){if(Build.VERSION.SDK_INT>=31&&blurStatus!=null)c.getSystemService(WindowManager.class).removeCrossWindowBlurEnabledListener(blurListener);super.onDetachedFromWindow();}
- private void refreshBlurStatus(){if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),MixerService.prefs(c).getBoolean("background_blur",false)));}
+ private void refreshBlurStatus(){if(blurStatus!=null)blurStatus.setText(BlurOptions.status(Build.VERSION.SDK_INT>=31&&c.getSystemService(WindowManager.class).isCrossWindowBlurEnabled(),Ui.panelBlur(c)||Ui.extendedBlur(c)));}
  private void previewEffects(){if(MixerService.instance!=null)MixerService.instance.previewEffects();refreshBlurStatus();}
+ private void previewEffects(boolean expanded){if(MixerService.instance!=null)MixerService.instance.previewEffects(expanded);refreshBlurStatus();}
  SettingsPage(Context c,String page,Runnable changed){
   super(c);this.c=c;this.changed=changed;setOrientation(VERTICAL);
   switch(page){
@@ -40,9 +41,9 @@ final class SettingsPage extends LinearLayout {
   section("Panel surface","The collapsed panel has no outer card. Give expanded controls a soft background for readability.");
   toggle("Soft background when expanded","expanded_background",true);
   section("Blur around the panel","Optional blur inside the rounded slider panel only. The rest of the screen stays clear. Android 12+ and device support are required.");
-  Switch blur=toggle("Blur behind panel only","background_blur",false);blur.setEnabled(Build.VERSION.SDK_INT>=31);
-  Switch expandedBlur=toggle("Blur only when expanded","blur_expanded_only",false);expandedBlur.setEnabled(Build.VERSION.SDK_INT>=31);
-  addView(Ui.text(c,"Requires blur to be enabled. Keeps the compact panel clear and applies blur when you expand it.",12,Ui.muted(c)));
+  Switch blur=toggle("Blur panel","blur_panel",Ui.panelBlur(c));blur.setEnabled(Build.VERSION.SDK_INT>=31);
+  Switch expandedBlur=toggle("Blur extended panel","blur_extended_panel",Ui.extendedBlur(c));expandedBlur.setEnabled(Build.VERSION.SDK_INT>=31);
+  addView(Ui.text(c,"Choose blur for the compact panel, extended panel, or both. Each switch works independently; strength and animation apply to both.",12,Ui.muted(c)));
   toggle("Animate blur","blur_animation",true);
   range("Blur strength","blur_radius",BlurOptions.radius(MixerService.prefs(c).getInt("blur_radius",16)),0,80," dp");
   addView(Ui.button(c,"Preview blur while adjusting",this::previewEffects));
@@ -87,7 +88,7 @@ final class SettingsPage extends LinearLayout {
  private Switch toggle(String name,String key,boolean fallback){
   Switch s=new Switch(c);s.setText(name);s.setTextColor(Ui.text(c));s.setTextSize(16);s.setMinHeight(Ui.dp(c,56));s.setChecked(MixerService.prefs(c).getBoolean(key,fallback));
   s.setThumbTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{Ui.accent(c),Ui.muted(c)}));
-  s.setOnCheckedChangeListener((b,value)->{SharedPreferences.Editor edit=MixerService.prefs(c).edit().putBoolean(key,value);if(key.equals("haptics_enabled")&&value&&MixerService.prefs(c).getInt("haptics",1)==0)edit.putInt("haptics",1);edit.apply();if(value)Haptics.tap(c);if(key.equals("background_blur")||key.equals("blur_expanded_only")||key.equals("blur_animation")||key.equals("expanded_background")){previewEffects();if(MixerService.instance!=null)MixerService.instance.rebuildPanel();}else changed.run();});addView(s);return s;
+  s.setOnCheckedChangeListener((b,value)->{SharedPreferences.Editor edit=MixerService.prefs(c).edit().putBoolean(key,value);if(key.equals("haptics_enabled")&&value&&MixerService.prefs(c).getInt("haptics",1)==0)edit.putInt("haptics",1);edit.apply();if(value)Haptics.tap(c);if(key.equals("blur_panel")||key.equals("blur_extended_panel")||key.equals("blur_animation")||key.equals("expanded_background")){if(key.equals("blur_panel")||key.equals("blur_extended_panel"))previewEffects(key.equals("blur_extended_panel"));else previewEffects();if(MixerService.instance!=null)MixerService.instance.rebuildPanel();}else changed.run();});addView(s);return s;
  }
  private void choice(String label,String[] names,int selected,IntConsumer consumer){
   addView(Ui.text(c,label,14,Ui.text(c)));Spinner s=new Spinner(c);

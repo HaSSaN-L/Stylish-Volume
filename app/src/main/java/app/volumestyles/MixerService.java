@@ -278,7 +278,9 @@ public final class MixerService extends Service {
     public void rebuildPanel() { if(panel!=null) { panel.reload(); refreshPanelLayout(); extend(); } }
     public void resizePanel() { refreshPanelLayout(); extend(); }
     public boolean blurAvailable(){return Build.VERSION.SDK_INT>=31&&windows.isCrossWindowBlurEnabled();}
-    public void previewEffects(){if(panel==null)show();if(panel!=null){if(Ui.blurRequested(overlayContext,true)&&prefs(this).getBoolean("blur_expanded_only",false))panel.expandForPreview();panel.refreshSurface();refreshPanelLayout();extend();}}
+    public void previewEffects(){previewPanelEffects(null);}
+    public void previewEffects(boolean expanded){previewPanelEffects(expanded);}
+    private void previewPanelEffects(Boolean target){if(panel==null)show();if(panel!=null){if(target!=null)panel.previewExpanded(target);else if(!Ui.panelBlur(overlayContext)&&Ui.extendedBlur(overlayContext))panel.previewExpanded(true);panel.refreshSurface();refreshPanelLayout();extend();}}
     public void keepPreview(){if(panel!=null){refreshPanelLayout();extend();}}
     private void refreshPanelLayout() {
         if(panel==null||panelWindow==null||overlayWindow==null)return;

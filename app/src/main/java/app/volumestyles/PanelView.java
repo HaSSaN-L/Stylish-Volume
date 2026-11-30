@@ -28,7 +28,7 @@ final class PanelView extends LinearLayout {
  boolean expanded(){return expanded;}
  void reload(){if(!dragging)render();}
  private void extend(){if(MixerService.instance!=null)MixerService.instance.extend();}
- void expandForPreview(){if(!expanded){expanded=true;render();}}
+ void previewExpanded(boolean value){if(expanded!=value){expanded=value;render();}}
  void refreshSurface(){boolean localBlur=floating&&Ui.blurRequested(c,expanded);setBackground(!localBlur&&(!floating||(expanded&&MixerService.prefs(c).getBoolean("expanded_background",true)))?Ui.panelBackground(c):null);}
  private void render(){
   renderedPalette=Ui.panelPalette(c);
