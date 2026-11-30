@@ -1,0 +1,19 @@
+package app.volumestyles;
+import java.io.*;
+import java.nio.file.*;
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+public class DiagnosticStoreTest {
+ @Rule public TemporaryFolder temporary=new TemporaryFolder();
+ @Test public void crashSurvivesRestartAndAcknowledgementKeepsDetails()throws Exception{File dir=temporary.newFolder();DiagnosticStore first=new DiagnosticStore(dir);first.crash("main / app 0.9.2",new IllegalStateException("test crash",new IOException("root cause")),1000);DiagnosticStore second=new DiagnosticStore(dir);assertTrue(second.pending());assertTrue(second.report("header").contains("root cause"));second.acknowledge();assertFalse(second.pending());assertTrue(second.report("header").contains("test crash"));}
+ @Test public void repeatedErrorsAreDeduplicatedForOneMinute()throws Exception{File dir=temporary.newFolder();DiagnosticStore store=new DiagnosticStore(dir);store.event("audio","same error",1000);store.event("audio","same error",2000);store.event("audio","same error",61000);assertEquals(2,Files.readAllLines(new File(dir,"events.log").toPath()).size());}
+ @Test public void changedErrorsAreKept()throws Exception{File dir=temporary.newFolder();DiagnosticStore store=new DiagnosticStore(dir);store.event("audio","first",1000);store.event("audio","second",1001);String report=store.report("header");assertTrue(report.contains("first"));assertTrue(report.contains("second"));}
+ @Test public void clockGoingBackwardsDoesNotSuppressTheError()throws Exception{File dir=temporary.newFolder();DiagnosticStore store=new DiagnosticStore(dir);store.event("audio","same",1000);store.event("audio","same",500);assertEquals(2,Files.readAllLines(new File(dir,"events.log").toPath()).size());}
+ @Test public void eventsRotateAndStayBounded()throws Exception{File dir=temporary.newFolder();DiagnosticStore store=new DiagnosticStore(dir);for(int i=0;i<80;i++)store.event("audio",i+"x".repeat(5000),i*1000L);assertTrue(new File(dir,"events.log").length()<=DiagnosticStore.EVENT_LIMIT);assertTrue(new File(dir,"previous.log").length()<=DiagnosticStore.EVENT_LIMIT);assertEquals(2,dir.listFiles().length);}
+ @Test public void hugeCrashStacksAreBounded(){assertTrue(DiagnosticStore.stack(new RuntimeException("x".repeat(100000))).length()<=DiagnosticStore.STACK_LIMIT);}
+ @Test public void reportLimitPreservesHeaderAndCrashFirst()throws Exception{DiagnosticStore store=new DiagnosticStore(temporary.newFolder());store.crash("worker",new RuntimeException("important crash"),0);for(int i=0;i<100;i++)store.event("error",i+"x".repeat(4000),i*1000L);String report=store.report("App: 0.9.2");assertTrue(report.startsWith("App: 0.9.2"));assertTrue(report.contains("important crash"));assertTrue(report.length()<=DiagnosticStore.REPORT_LIMIT);}
+ @Test public void clearingDoesNotDeleteUnrelatedFiles()throws Exception{File dir=temporary.newFolder();Files.write(new File(dir,"unrelated.txt").toPath(),"keep".getBytes(java.nio.charset.StandardCharsets.UTF_8));DiagnosticStore store=new DiagnosticStore(dir);store.event("test","entry",0);store.crash("main",new RuntimeException("saved"),0);store.clear();assertFalse(store.pending());assertFalse(store.report("header").contains("saved"));assertEquals("keep",new String(Files.readAllBytes(new File(dir,"unrelated.txt").toPath()),java.nio.charset.StandardCharsets.UTF_8));}
+ @Test public void truncationHandlesTinyAndEmptyLimits(){assertEquals("",DiagnosticStore.bounded(null,50));assertEquals("",DiagnosticStore.bounded("long",0));assertEquals(2,DiagnosticStore.bounded("long",2).length());assertTrue(DiagnosticStore.bounded("x".repeat(100),20).length()<=20);}
+ @Test public void clearingResetsDuplicateFilter()throws Exception{DiagnosticStore store=new DiagnosticStore(temporary.newFolder());store.event("audio","same",1000);store.clear();store.event("audio","same",1001);assertTrue(store.report("header").contains("same"));}
+}

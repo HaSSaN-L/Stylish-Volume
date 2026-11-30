@@ -82,6 +82,7 @@ public final class AudioBridge extends IAudioBridge.Stub {
                     touched.put(id, proxy);
                     row.put("controllable", row.getInt("controllable") + 1);
                 } catch (Exception error) {
+                    Throwable cause=error.getCause()==null?error:error.getCause();row.put("lastError",cause.getClass().getSimpleName()+": "+String.valueOf(cause.getMessage()));
                     row.put("errors", row.getInt("errors") + 1);
                 }
             }

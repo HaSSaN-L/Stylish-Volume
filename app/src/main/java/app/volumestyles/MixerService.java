@@ -48,7 +48,7 @@ public final class MixerService extends Service {
     private ScrollView panelWindow;
     private OverlayPanelWindow overlayWindow;
     private final Set<OverlayPanelWindow> closingWindows=new HashSet<>();
-    private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(()->{if(panel!=null)panel.refreshSurface();refreshPanelLayout();});
+    private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(()->{Diagnostics.event(this,"blur","System window blur enabled="+value);if(panel!=null)panel.refreshSurface();refreshPanelLayout();});
     private final Runnable hidePanel = this::hide;
     private boolean inCall;
     private final Runnable callTick=new Runnable(){public void run(){if(closing)return;syncCallState();main.postDelayed(this,500);}};
@@ -62,18 +62,18 @@ public final class MixerService extends Service {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
             if (closing) return;
             bridge = IAudioBridge.Stub.asInterface(binder);
-            binding = false;
+            binding = false;Diagnostics.event(MixerService.this,"audio","Audio bridge connected");
         }
         @Override public void onServiceDisconnected(ComponentName name) {
             bridge = null; binding = false; ready = false;
             rows = Collections.emptyList();
-            status = "Connection lost - waiting for Shizuku / Sui";
+            status = "Connection lost - waiting for Shizuku / Sui";Diagnostics.event(MixerService.this,"audio","Audio bridge disconnected");
         }
     };
     private final Shizuku.OnBinderReceivedListener received = () -> main.post(this::bind);
     private final Shizuku.OnBinderDeadListener dead = () -> main.post(() -> {
         bridge = null; binding = false; ready = false; rows = Collections.emptyList();
-        status = "Start Shizuku or Sui to reconnect";
+        status = "Start Shizuku or Sui to reconnect";Diagnostics.event(this,"Shizuku","Binder connection lost");
     });
 
     public static android.content.SharedPreferences prefs(Context c) {
@@ -82,7 +82,7 @@ public final class MixerService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
-        instance = this;
+        instance = this;Diagnostics.event(this,"mixer","Service started; per-app volume="+PerAppVolume.enabled(this));
         activeTracker.remember("a:"+prefs(this).getString("last_audio_package",""));
         activeTracker.remember("a:"+prefs(this).getString("recent_audio_package",""));
         overlayContext=Build.VERSION.SDK_INT>=30?createDisplayContext(getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,null):this;
@@ -119,7 +119,7 @@ public final class MixerService extends Service {
         } catch (Exception error) {
             binding = false;
             status = "Could not connect";
-            detail = error.toString();
+            detail = error.toString();Diagnostics.error(this,"audio connection",error);
         }
     }
 
@@ -128,7 +128,7 @@ public final class MixerService extends Service {
         if(!PerAppVolume.enabled(this)){
             ready=false;rows=Collections.emptyList();activeTokens=Collections.emptyList();
             try{appVolumeSession.restore();status="Volume panel enabled";detail="Per-app volume is off. System sliders remain available.";}
-            catch(Exception error){status="Restoring app volume...";detail=error.toString();}
+            catch(Exception error){status="Restoring app volume...";detail=error.toString();Diagnostics.error(this,"restore app volume",error);}
             main.post(()->{if(panel!=null){panel.update();refreshPanelLayout();}});return;
         }
         IAudioBridge remote = bridge;
@@ -148,7 +148,7 @@ public final class MixerService extends Service {
             JSONObject response = new JSONObject(appVolumeSession.snapshot(remote,levels.toString()));
             if (!response.optBoolean("ok")) {
                 ready = false; rows = Collections.emptyList(); status = "Audio control unavailable on this device";
-                detail = response.optString("error");
+                detail = response.optString("error");Diagnostics.event(this,"audio control",detail);
                 main.post(() -> { if (panel != null) { panel.update(); refreshPanelLayout(); } });
                 return;
             }
@@ -156,6 +156,7 @@ public final class MixerService extends Service {
             JSONArray active = response.getJSONArray("apps");
             for (int i = 0; i < active.length(); i++) {
                 JSONObject row = active.getJSONObject(i);
+                if(row.optInt("errors")>0)Diagnostics.event(this,"player control",row.optString("lastError","Some app players could not be controlled"));
                 int uid = row.getInt("uid");
                 // Only display apps in our Android user profile.
                 if (uid / 100000 != android.os.Process.myUid() / 100000) continue;
@@ -213,7 +214,7 @@ public final class MixerService extends Service {
             main.post(() -> { if (panel != null) { panel.update(); refreshPanelLayout(); } });
         } catch (Exception error) {
             ready = false; rows = Collections.emptyList();
-            status = "Audio connection interrupted"; detail = error.toString();
+            status = "Audio connection interrupted"; detail = error.toString();Diagnostics.error(this,"audio polling",error);
             bridge = null; main.post(() -> { binding = false; bind(); });
         }
     }
@@ -266,7 +267,7 @@ public final class MixerService extends Service {
             });
             WindowManager.LayoutParams layout=overlayWindow.attributes();place(layout);overlayWindow.show(layout);
             Motion.enter(panelWindow);extend();
-        }catch(Exception e){if(overlayWindow!=null)overlayWindow.dismiss(false);overlayWindow=null;panel=null;panelWindow=null;Toast.makeText(this,"Allow display over other apps to show the panel",Toast.LENGTH_LONG).show();}
+        }catch(Exception e){Diagnostics.error(this,"volume panel window",e);if(overlayWindow!=null)overlayWindow.dismiss(false);overlayWindow=null;panel=null;panelWindow=null;Toast.makeText(this,"Allow display over other apps to show the panel",Toast.LENGTH_LONG).show();}
     }
 
     private void place(WindowManager.LayoutParams layout) {
@@ -310,7 +311,7 @@ public final class MixerService extends Service {
     @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);viewportKey="";main.post(refreshViewport);}
 
     @Override public void onDestroy() {
-        closing = true; instance = null; ready = false;
+        Diagnostics.event(this,"mixer","Service stopped");closing = true; instance = null; ready = false;
         if(Build.VERSION.SDK_INT>=31)windows.removeCrossWindowBlurEnabledListener(blurChanged);
         getSystemService(DisplayManager.class).unregisterDisplayListener(displayListener);
         main.removeCallbacksAndMessages(null); hide();
@@ -318,7 +319,7 @@ public final class MixerService extends Service {
         closingWindows.clear();
         Shizuku.removeBinderReceivedListener(received); Shizuku.removeBinderDeadListener(dead);
         worker.execute(() -> {
-            try { appVolumeSession.restore(); } catch (Exception ignored) { }
+            try { appVolumeSession.restore(); } catch (Exception error) { Diagnostics.error(this,"restore on stop",error); }
             try { Shizuku.unbindUserService(args, connection, true); } catch (Exception ignored) { }
         });
         worker.shutdown();

@@ -16,7 +16,7 @@ final class SystemSound {
    Toast.makeText(c,"This device has no vibrator",Toast.LENGTH_SHORT).show();return;
   }
   try{c.getSystemService(AudioManager.class).setRingerMode(mode);}
-  catch(SecurityException e){denied(c);}
+  catch(SecurityException e){Diagnostics.error(c,"system sound access",e);denied(c);}
  }
  static void cycle(Context c){
   int current=c.getSystemService(AudioManager.class).getRingerMode();
@@ -28,14 +28,14 @@ final class SystemSound {
   AudioManager a=c.getSystemService(AudioManager.class);
   int minimum=minimum(a,stream);
   try{a.setStreamVolume(stream,Math.max(minimum,value),0);}
-  catch(SecurityException e){denied(c);}
+  catch(SecurityException e){Diagnostics.error(c,"system sound access",e);denied(c);}
  }
  static void step(Context c,int key){
   AudioManager a=c.getSystemService(AudioManager.class);
   int stream=PanelOptions.effectiveMain(c),before=a.getStreamVolume(stream);
   int direction=key==android.view.KeyEvent.KEYCODE_VOLUME_UP?1:-1;
   try{int selected=VolumePositions.selected(c);if(selected==0)a.adjustStreamVolume(stream,direction>0?AudioManager.ADJUST_RAISE:AudioManager.ADJUST_LOWER,0);else{VolumePositions.Range range=new VolumePositions.Range(minimum(a,stream),a.getStreamMaxVolume(stream),selected);a.setStreamVolume(stream,range.next(before,direction),0);}if(before!=a.getStreamVolume(stream))Haptics.tick(c,false);}
-  catch(SecurityException e){denied(c);}
+  catch(SecurityException e){Diagnostics.error(c,"system sound access",e);denied(c);}
  }
   private static long lastDenied;
  private static void denied(Context c){
