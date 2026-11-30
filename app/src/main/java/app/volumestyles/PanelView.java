@@ -55,15 +55,16 @@ final class PanelView extends LinearLayout {
    addView(sound,new LayoutParams(Ui.dp(c,PanelOptions.columnWidth(c,false)),Ui.dp(c,48)));
   }
   apps=Ui.column(c);apps.setOrientation(vertical?HORIZONTAL:VERTICAL);
+  LinearLayout body=Ui.column(c);
   if(vertical){
    LinearLayout rail=new LinearLayout(c);rail.setGravity(Gravity.TOP);rail.addView(system(main));if(expanded){
 
     rail.addView(apps);
    }
-   HorizontalScrollView scroll=new HorizontalScrollView(c);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-2));addView(scroll,new LayoutParams(-1,-2));
+   HorizontalScrollView scroll=new HorizontalScrollView(c);scroll.setHorizontalScrollBarEnabled(false);scroll.addView(rail,new HorizontalScrollView.LayoutParams(-2,-2));body.addView(scroll,new LayoutParams(-1,-2));
    
   }else{
-   addView(system(main));
+   body.addView(system(main));
    if(expanded){
     LinearLayout contents=Ui.column(c);
 
@@ -71,12 +72,13 @@ final class PanelView extends LinearLayout {
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
      int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,220);
-     addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,48),maxHeight))));
-    }else addView(contents);
+     body.addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,48),maxHeight))));
+    }else body.addView(contents);
    }
   }
+  if(floating&&expanded)addView(new SliderSideLayout(c,body,toggle(),streamSliders.get(main),PanelOptions.left(c)),new LayoutParams(-1,-2));else addView(body);
   state=Ui.text(c,"",12,Ui.muted(c));if(expanded){Ui.gap(this,6);addView(state);}
-  if(floating){
+  if(floating&&!expanded){
    LinearLayout footer=new LinearLayout(c);footer.setGravity(vertical?Gravity.START:Gravity.END);
    footer.addView(toggle(),new LayoutParams(Ui.dp(c,vertical?PanelOptions.columnWidth(c,expanded):Ui.style(c)==9?56:48),Ui.dp(c,48)));
    addView(footer);
@@ -85,7 +87,7 @@ final class PanelView extends LinearLayout {
  }
  private int currentMode(){String value=SystemSound.mode(c);return value.equals("Vibrate")?1:value.equals("Silent")?2:0;}
  private PanelActionButton toggle(){
-  PanelActionButton b=new PanelActionButton(c,expanded?PanelActionButton.COLLAPSE:PanelActionButton.EXPAND,"",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();Motion.enter(this);});
+  PanelActionButton b=new PanelActionButton(c,PanelActionButton.arrow(vertical,expanded,PanelOptions.left(c)),"",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();Motion.enter(this);});
   b.setContentDescription(expanded?"Collapse volume panel":"Expand volume panel");return b;
  }
  private LinearLayout system(int stream){

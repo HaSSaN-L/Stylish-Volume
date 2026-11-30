@@ -17,7 +17,7 @@ final class StylePicker extends HorizontalScrollView {
    slider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
    Context pc=Ui.preview(c,style);LinearLayout sample=Ui.column(pc);sample.setGravity(Gravity.CENTER_HORIZONTAL);
    PanelActionButton sound=new PanelActionButton(pc,PanelActionButton.SOUND,"",()->{});sound.setEnabled(false);sound.setScaleX(.75f);sound.setScaleY(.75f);sound.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-   PanelActionButton expand=new PanelActionButton(pc,PanelActionButton.EXPAND,"",()->{});expand.setEnabled(false);expand.setScaleX(.75f);expand.setScaleY(.75f);expand.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   PanelActionButton expand=new PanelActionButton(pc,PanelActionButton.arrow(Ui.vertical(c),false,PanelOptions.left(c)),"",()->{});expand.setEnabled(false);expand.setScaleX(.75f);expand.setScaleY(.75f);expand.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
    sample.addView(sound,new LinearLayout.LayoutParams(Ui.dp(c,56),Ui.dp(c,40)));
    sample.addView(slider,new LinearLayout.LayoutParams(Ui.vertical(c)?Ui.dp(c,56):-1,Ui.vertical(c)?Ui.dp(c,80):Ui.dp(c,52)));
    sample.addView(expand,new LinearLayout.LayoutParams(Ui.dp(c,56),Ui.dp(c,40)));
