@@ -9,12 +9,13 @@ final class StyleSlider extends View {
  interface Listener{void changed(int value,boolean user);void tracking(boolean active);}
  private final Paint p=new Paint(3);
  private final RectF rect=new RectF();
+ private final RectF filled=new RectF();
  private final boolean vertical;
  private int previewStyle=-1;
  private int progress,max=100;
  private Listener listener;
  StyleSlider(Context c,boolean v){super(c);vertical=v;setFocusable(true);setClickable(true);}
- StyleSlider(Context c,boolean v,int style){this(c,v);previewStyle=style;setFocusable(false);setClickable(false);}
+ StyleSlider(Context c,boolean v,int style){this(Ui.panel(c),v);previewStyle=style;setFocusable(false);setClickable(false);}
  void listener(Listener l){listener=l;} void max(int n){max=Math.max(1,n);} int max(){return max;} void progress(int n){set(n,false);}
  private void set(int n,boolean user){n=Math.max(0,Math.min(max,n));boolean changed=n!=progress;if(!changed)return;if(changed&&user)Haptics.tick(getContext(),n==0||n==max);progress=n;invalidate();if(listener!=null)listener.changed(n,user);if(user)sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);}
  private float d(float n){return Ui.dp(getContext(),n);}
@@ -60,7 +61,7 @@ final class StyleSlider extends View {
    else canvas.drawRoundRect(start,center-d(2),end,center+d(2),d(2),d(2),p);
   }else{color(track);canvas.drawRoundRect(rect,radius,radius,p);}
   float fill=Math.min(length,thickness+(length-thickness)*f);
-  RectF filled=new RectF(rect);
+  filled.set(rect);
   if(vertical)filled.top=end-fill;else filled.right=start+fill;
   color(accent);canvas.drawRoundRect(filled,radius,radius,p);
   int content=Color.luminance(accent)>.35?Color.rgb(20,28,36):Color.WHITE;

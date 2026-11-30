@@ -8,20 +8,38 @@ import android.view.View;
 import android.widget.*;
 final class Ui {
  static final String[] STYLES={"Midnight","Paper","Aurora","One UI inspired","Android 15 (OSS)","Android 11 (OSS)","Android 12 / Monet","OxygenOS inspired","Nothing dots","HyperOS glass"};
+ static final String[] APP_THEMES={"System","Light","Dark","Pure Black","Nothing"};
+ static final class PanelContext extends ContextWrapper {
+  PanelContext(Context base){super(base);}
+ }
+ static Context panel(Context c){return c instanceof PanelContext?c:new PanelContext(c);}
+ static int appTheme(Context c){return Math.max(0,Math.min(4,MixerService.prefs(c).getInt("app_theme",0)));}
+ static boolean light(Context c){
+  if(c instanceof PanelContext)return panelLight(c);
+  int mode=appTheme(c);return mode==1||(mode==0&&(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES);
+ }
+ static boolean appMonet(Context c){return Build.VERSION.SDK_INT>=31&&appTheme(c)!=4&&MixerService.prefs(c).getBoolean("app_monet",true);}
+ static int appSys(Context c,int l,int d){return c.getColor(light(c)?l:d);}
+ static int bg(Context c){if(c instanceof PanelContext)return panelbg(c);if(appTheme(c)>=3)return Color.BLACK;return appMonet(c)?appSys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900):Color.parseColor(light(c)?"#F3F4F7":"#101416");}
+ static int card(Context c){if(c instanceof PanelContext)return panelcard(c);if(appTheme(c)>=3)return Color.rgb(12,12,12);return appMonet(c)?appSys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800):Color.parseColor(light(c)?"#FFFFFF":"#202729");}
+ static int text(Context c){if(c instanceof PanelContext)return paneltext(c);return light(c)?Color.rgb(25,28,29):Color.rgb(245,245,245);}
+ static int muted(Context c){if(c instanceof PanelContext)return panelmuted(c);return light(c)?Color.rgb(87,96,99):Color.rgb(174,180,182);}
+ static int accent(Context c){if(c instanceof PanelContext)return panelaccent(c);if(appTheme(c)==4)return Color.rgb(233,58,48);return appMonet(c)?appSys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200):Color.rgb(87,167,146);}
+ static int track(Context c){if(c instanceof PanelContext)return paneltrack(c);return light(c)?Color.rgb(220,226,226):Color.rgb(44,47,49);}
  static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
  static int style(Context c){return Math.max(0,Math.min(9,MixerService.prefs(c).getInt("style",6)));}
  static boolean monet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("monet",true);}
- static boolean light(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||style(c)==6)return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
- static int sys(Context c,int l,int d){return c.getColor(light(c)?l:d);}
- static int bg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);return Color.parseColor(light(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}
- static int card(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800);return Color.parseColor(light(c)?"#FFFFFF":style(c)==2?"#29213F":"#202729");}
- static int text(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_900,android.R.color.system_neutral1_50);return Color.parseColor(light(c)?"#17251F":"#F4FAF7");}
- static int muted(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral2_600,android.R.color.system_neutral2_200);return Color.parseColor(light(c)?"#54665E":"#ADBCB6");}
- static int accent(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);String[] a={"#99F6D0","#17634E","#D7B9FF","#3779F5","#426947","#FF6168","#AAD59E","#E7E7E7","#F5F5F5","#FBFBFB"};return Color.parseColor(a[style(c)]);}
- static int track(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_100,android.R.color.system_neutral2_700);return light(c)?Color.rgb(225,232,230):Color.rgb(61,70,73);}
+ static boolean panelLight(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||style(c)==6)return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
+ static int sys(Context c,int l,int d){return c.getColor(panelLight(c)?l:d);}
+ static int panelbg(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_50,android.R.color.system_neutral1_900);return Color.parseColor(panelLight(c)?"#F1F3ED":style(c)==2?"#171329":"#101416");}
+ static int panelcard(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_10,android.R.color.system_neutral2_800);return Color.parseColor(panelLight(c)?"#FFFFFF":style(c)==2?"#29213F":"#202729");}
+ static int paneltext(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral1_900,android.R.color.system_neutral1_50);return Color.parseColor(panelLight(c)?"#17251F":"#F4FAF7");}
+ static int panelmuted(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_neutral2_600,android.R.color.system_neutral2_200);return Color.parseColor(panelLight(c)?"#54665E":"#ADBCB6");}
+ static int panelaccent(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200);String[] a={"#99F6D0","#17634E","#D7B9FF","#3779F5","#426947","#FF6168","#AAD59E","#E7E7E7","#F5F5F5","#FBFBFB"};return Color.parseColor(a[style(c)]);}
+ static int paneltrack(Context c){if(Build.VERSION.SDK_INT>=31 && monet(c))return sys(c,android.R.color.system_accent1_100,android.R.color.system_neutral2_700);return panelLight(c)?Color.rgb(225,232,230):Color.rgb(61,70,73);}
  static int onAccent(Context c){return Color.luminance(accent(c))>.45?Color.rgb(20,35,28):Color.WHITE;}
  static int accentFor(Context c,int style){
-  if(monet(c))return accent(c);
+  if(monet(c))return panelaccent(panel(c));
   String[] colors={"#99F6D0","#17634E","#D7B9FF","#3779F5","#485D92","#009688","#00668B","#E7E7E7","#F5F5F5","#FBFBFB"};
   return Color.parseColor(colors[Math.max(0,Math.min(9,style))]);
  }
@@ -37,7 +55,7 @@ final class Ui {
  static int palette(Context c){return bg(c)^accent(c)^card(c);}
  static GradientDrawable shape(Context c,int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,r));return d;}
  static LinearLayout column(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);return l;}
- static TextView text(Context c,String s,int size,int color){TextView v=new TextView(c);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setTypeface(Typeface.create(style(c)==8?"monospace":"sans-serif",Typeface.NORMAL));v.setIncludeFontPadding(false);return v;}
+ static TextView text(Context c,String s,int size,int color){TextView v=new TextView(c);v.setText(s);v.setTextSize(size);v.setTextColor(color);v.setTypeface(Typeface.create((c instanceof PanelContext?style(c)==8:appTheme(c)==4)?"monospace":"sans-serif",Typeface.NORMAL));v.setIncludeFontPadding(false);return v;}
  static TextView caption(Context c,String s){TextView v=text(c,s,11,muted(c));v.setLetterSpacing(.12f);return v;}
  static void gap(LinearLayout l,int h){l.addView(new View(l.getContext()),new LinearLayout.LayoutParams(1,dp(l.getContext(),h)));}
  static LinearLayout cardView(Context c){LinearLayout l=column(c);int p=dp(c,20);l.setPadding(p,p,p,p);l.setBackground(shape(c,card(c),28));return l;}

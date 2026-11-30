@@ -25,18 +25,15 @@ final class PanelOrderEditor extends LinearLayout {
  private void render(){
   removeAllViews();
   addView(Ui.text(c,"Panel order",17,Ui.text(c)));
-  addView(Ui.text(c,"The main control is pinned first. Use the arrows to arrange the remaining controls. Play audio once to add app controls.",12,Ui.muted(c)));Ui.gap(this,10);
-  List<String> candidates=new ArrayList<>();Map<String,String> labels=new HashMap<>();
+  addView(Ui.text(c,"The main control is pinned first. Use the arrows to arrange the remaining controls. The Active audio app slot follows whichever app starts playing, including Facebook or YouTube.",12,Ui.muted(c)));Ui.gap(this,10);
+  List<String> candidates=new ArrayList<>();Map<String,String> labels=new HashMap<>();candidates.add(PanelOrder.ACTIVE);labels.put(PanelOrder.ACTIVE,"Active audio app");
   for(int i=0;i<PanelOptions.STREAMS.length;i++){
    int stream=PanelOptions.STREAMS[i];
    if(stream==PanelOptions.main(c)||!PanelOptions.visible(c,stream))continue;
    String token="s:"+stream;candidates.add(token);labels.put(token,PanelOptions.LABELS[i]);
   }
   MixerService service=MixerService.instance;
-  if(service!=null)for(MixerService.AppRow app:service.rows){
-   String token="a:"+app.packageName;candidates.add(token);labels.put(token,app.label);
-  }
-  String saved=MixerService.prefs(c).getString("panel_order","");
+  String saved=PanelOrder.withActiveSlot(MixerService.prefs(c).getString("panel_order",""));
   List<String> order=PanelOrder.ordered(saved,candidates);
   for(int i=0;i<order.size();i++){
    String token=order.get(i),name=labels.get(token);LinearLayout row=new LinearLayout(c);row.setGravity(Gravity.CENTER_VERTICAL);
@@ -47,7 +44,7 @@ final class PanelOrderEditor extends LinearLayout {
  }
  private Button move(String name,String token,int direction,boolean enabled,List<String> candidates){
   Button b=Ui.button(c,direction<0?"\u2191":"\u2193",()->{
-   String old=MixerService.prefs(c).getString("panel_order","");
+   String old=PanelOrder.withActiveSlot(MixerService.prefs(c).getString("panel_order",""));
    MixerService.prefs(c).edit().putString("panel_order",PanelOrder.moved(old,candidates,token,direction)).apply();
    Haptics.tap(c);refresh();announceForAccessibility(name+(direction<0?" moved up":" moved down"));redraw.run();
   });

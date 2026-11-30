@@ -16,6 +16,8 @@ import rikka.shizuku.Shizuku;
 public final class MixerService extends Service {
     public static volatile MixerService instance;
     public volatile List<AppRow> rows = Collections.emptyList();
+    public volatile List<String> activeTokens = Collections.emptyList();
+    private final ActiveAppTracker activeTracker = new ActiveAppTracker();
     public volatile String status = "Connecting to Shizuku / Sui...";
     public volatile String detail = "";
     public volatile boolean ready;
@@ -30,6 +32,7 @@ public final class MixerService extends Service {
     private WindowManager windows;
     private PanelView panel;
     private ScrollView panelWindow;
+    private final java.util.function.Consumer<Boolean> blurChanged=value->main.post(this::refreshPanelLayout);
     private final Runnable hidePanel = this::hide;
     private Shizuku.UserServiceArgs args;
     private final ServiceConnection connection = new ServiceConnection() {
@@ -58,6 +61,7 @@ public final class MixerService extends Service {
         super.onCreate();
         instance = this;
         windows = (WindowManager) getSystemService(WINDOW_SERVICE);
+        if(Build.VERSION.SDK_INT>=31)windows.addCrossWindowBlurEnabledListener(blurChanged);
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("mixer", "Automatic app mixer", NotificationManager.IMPORTANCE_LOW));
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -67,7 +71,7 @@ public final class MixerService extends Service {
             .setContentIntent(open).setOngoing(true).addAction(new Notification.Action.Builder(null, "Turn off", stop).build()).build();
         startForeground(1, notification);
         args = new Shizuku.UserServiceArgs(new ComponentName(this, AudioBridge.class))
-            .daemon(false).processNameSuffix("audio").debuggable(false).version(6);
+            .daemon(false).processNameSuffix("audio").debuggable(false).version(7);
         Shizuku.addBinderReceivedListenerSticky(received);
         Shizuku.addBinderDeadListener(dead);
         worker.scheduleWithFixedDelay(this::refresh, 0, 700, TimeUnit.MILLISECONDS);
@@ -126,7 +130,7 @@ public final class MixerService extends Service {
                 String label = name;
                 try { label = packages.getApplicationLabel(packages.getApplicationInfo(name, 0)).toString(); }
                 catch (PackageManager.NameNotFoundException ignored) { }
-                next.add(new AppRow(uid, name, label, row.getInt("controllable"), row.getInt("players"), row.getInt("errors")));
+                next.add(new AppRow(uid, name, label, row.getInt("controllable"), row.getInt("players"), row.getInt("errors"),false,row.optBoolean("playing")));
             }
             android.media.AudioManager audio = getSystemService(android.media.AudioManager.class);
             mediaMuted = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0;
@@ -149,6 +153,9 @@ public final class MixerService extends Service {
             }
 
             next.sort(Comparator.comparing(r -> r.label.toLowerCase(Locale.ROOT)));
+            List<String> playing=new ArrayList<>(),available=new ArrayList<>();
+            for(AppRow row:next){String token="a:"+row.packageName;available.add(token);if(row.playing)playing.add(token);}
+            activeTokens=Collections.unmodifiableList(activeTracker.update(playing,available));
             rows = Collections.unmodifiableList(next);
             ready = true;
             status = response.optString("identity") + " connected";
@@ -184,7 +191,7 @@ public final class MixerService extends Service {
     }
 
     public void show() {
-        if (!Settings.canDrawOverlays(this)) return;
+        if (!prefs(this).getBoolean("enabled",false)||!Settings.canDrawOverlays(this)) return;
         if (panel != null) { panel.update(); extend(); return; }
         panel = new PanelView(this, true);
         panelWindow = new ScrollView(this) {
@@ -202,11 +209,16 @@ public final class MixerService extends Service {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT);
         place(layout);
-        try { windows.addView(panelWindow, layout); extend(); }
+        try { windows.addView(panelWindow, layout); Motion.enter(panelWindow); extend(); }
         catch (Exception e) { panel = null; panelWindow = null; Toast.makeText(this,"Allow display over other apps to show the panel",Toast.LENGTH_LONG).show(); }
     }
 
     private void place(WindowManager.LayoutParams layout) {
+        if(Build.VERSION.SDK_INT>=31){
+            boolean blur=prefs(this).getBoolean("background_blur",false)&&windows.isCrossWindowBlurEnabled();
+            if(blur){layout.flags|=WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(Ui.dp(this,Math.max(8,Math.min(40,prefs(this).getInt("blur_radius",16)))));}
+            else{layout.flags&=~WindowManager.LayoutParams.FLAG_BLUR_BEHIND;layout.setBlurBehindRadius(0);}
+        }
         int screenWidth=getResources().getDisplayMetrics().widthPixels;
         int screenHeight=getResources().getDisplayMetrics().heightPixels;
         int gap=Ui.dp(this,PanelOptions.inset(this)),safe=Ui.dp(this,24);
@@ -234,6 +246,7 @@ public final class MixerService extends Service {
 
     @Override public void onDestroy() {
         closing = true; instance = null; ready = false;
+        if(Build.VERSION.SDK_INT>=31)windows.removeCrossWindowBlurEnabledListener(blurChanged);
         main.removeCallbacksAndMessages(null); hide();
         Shizuku.removeBinderReceivedListener(received); Shizuku.removeBinderDeadListener(dead);
         worker.execute(() -> {
@@ -248,11 +261,15 @@ public final class MixerService extends Service {
     public static final class AppRow {
         public final int uid, controllable, players, errors;
         public final String packageName, label;
-        public final boolean retained;
+        public final boolean retained, playing;
         AppRow(int uid, String packageName, String label, int controllable, int players, int errors) {
             this(uid, packageName, label, controllable, players, errors, false);
         }
         AppRow(int uid, String packageName, String label, int controllable, int players, int errors, boolean retained) {
+            this(uid,packageName,label,controllable,players,errors,retained,false);
+        }
+        AppRow(int uid,String packageName,String label,int controllable,int players,int errors,boolean retained,boolean playing){
+            this.playing=playing;
             this.retained = retained;
             this.uid = uid; this.packageName = packageName; this.label = label;
             this.controllable = controllable; this.players = players; this.errors = errors;

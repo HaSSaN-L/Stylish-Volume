@@ -10,17 +10,22 @@ Prototype / debug builds. Previously named **Volume Styles**. Install updates ov
 
 - Automatically discovers media apps through Shizuku, root-started Shizuku or Sui.
 - Saved per-app relative volume; muted and paused apps remain recoverable.
-- Compact main slider with one bottom expand/collapse action. Tap outside to dismiss; there is no bottom close button or outer floating-card background.
+- Persistent top enable/disable switch. Turning it off stops the panel and mixer, restores app gain, and keeps preferences.
+- Compact main slider with one bottom expand/collapse icon. Tap outside to dismiss; there is no bottom close button or outer collapsed-card background.
 - Expanded media, ring, notification, alarm, system, call and app sliders.
 - Choose the main stream and the stream adjusted by volume keys.
 - Sound, Vibrate and Silent controls with guarded permission handling.
-- Ten visual themes: Midnight, Paper, Aurora, One UI inspired, Android 15, Android 11, Android 12 / Monet, OxygenOS inspired, Nothing dots and HyperOS glass inspired.
-- Wallpaper colors on Android 12+, and fallback palettes on older versions.
+- Ten panel styles: Midnight, Paper, Aurora, One UI inspired, Android 15, Android 11, Android 12 / Monet, OxygenOS inspired, Nothing dots and HyperOS glass inspired.
+- Independent app themes: System, Light, Dark, Pure Black and Nothing (AMOLED black, white text and red accents).
+- Separate app/panel wallpaper-color switches on Android 12+, with fallback palettes on older versions.
+- Optional soft expanded-panel surface and native background blur on supported Android 12+ devices. Blur is off by default and follows system availability.
+- Subtle optional opening/expansion animations that respect Android's animation setting.
 - Horizontal or vertical controls; Compact, Balanced and Large width presets, plus independent 96-320 dp vertical slider height.
 - Left/right placement, vertical position and distance from the edge.
-- Individual extra system-slider switches and saved system/app panel ordering with up/down arrows. The selected main slider stays first.
+- Individual extra system-slider switches and saved ordering with up/down arrows. The main slider stays first; arrange one Active audio app slot for any playing app, with no package-by-package setup. Old app positions migrate automatically.
 - An explicit haptics on/off switch with separate Light/Strong intensity; feedback is rate-limited and respects touch-vibration settings.
 - Guided first-launch setup with live, disabled Granted buttons.
+- Separate pages for app appearance, panel style, layout, controls, feedback, permissions and the live mixer.
 
 ## Installation
 
@@ -49,7 +54,7 @@ Hidden Android audio APIs can change across manufacturers and Android versions. 
 
 App sliders multiply gain relative to shared media volume. They do not force simultaneous playback or bypass audio focus. Apps sharing a UID share a level. Discovery/reapplication runs about every 700 ms, so saved mute is not an immediate-start silence guarantee.
 
-Some phones link ring and notification volume. The glass theme is painted, without background capture or full refraction. OEM-inspired styles are adaptations with [documented references and limits](THIRD_PARTY_NOTICES.md).
+Some phones link ring and notification volume. The glass style is painted; optional system blur is a separate effect and can be unavailable on some devices or in power-saving mode. No screenshots are captured. OEM-inspired styles are adaptations with [documented references and limits](THIRD_PARTY_NOTICES.md).
 
 ## Privacy and permissions
 
@@ -81,6 +86,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.4.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.4.0) | Style references, previews, customization, setup | Build/lint and 26 tests |
 | [0.5.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.5.0) | Stylish Volume branding and compatible update | Build/lint and 26 tests |
 | [0.6.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.6.0) | Clear floating panel, ordering, main-control clarity, haptic toggle and custom height | Build/lint and 36 tests |
+| [0.7.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.7.0) | Settings pages, independent AMOLED themes, active-app slot, icon controls, blur and motion | Build/lint and 55 tests |
 
 Each release includes an APK, SHA-256 checksum, source snapshot and available diagnostics. Recent versions still need physical-phone checks for appearance, permission lifecycle, rotation, haptics and manufacturer behavior.
 

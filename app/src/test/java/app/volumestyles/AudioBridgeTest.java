@@ -42,4 +42,18 @@ public class AudioBridgeTest {
  @Test public void pausedPlayerWithNonzeroGainStaysControllable()throws Exception{
   FakePlayer p=new FakePlayer();p.state=3;audio.players.add(p);
   assertFalse(p.isActive());assertEquals(1,snapshot("{\"10001\":0.6}").length());assertEquals(.6f,p.proxy.gain,.001f);
- }}
+ }
+ @Test public void startedMutedPlayerStillCountsAsPlaying()throws Exception{
+  FakePlayer p=new FakePlayer();p.externallyMuted=true;audio.players.add(p);
+  assertTrue(snapshot("{\"10001\":0}").getJSONObject(0).getBoolean("playing"));
+ }
+ @Test public void pausedPlayerIsNotMarkedAsPlaying()throws Exception{
+  FakePlayer p=new FakePlayer();p.state=3;audio.players.add(p);
+  assertFalse(snapshot("{}").getJSONObject(0).getBoolean("playing"));
+ }
+ @Test public void anyStartedPlayerMakesSharedAppActive()throws Exception{
+  FakePlayer paused=new FakePlayer(),started=new FakePlayer();paused.state=3;started.id=43;
+  audio.players.add(started);audio.players.add(paused);
+  JSONObject row=snapshot("{}").getJSONObject(0);assertEquals(2,row.getInt("players"));assertTrue(row.getBoolean("playing"));
+ }
+}

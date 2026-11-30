@@ -70,10 +70,10 @@ public final class AudioBridge extends IAudioBridge.Stub {
                         && usage != AudioAttributes.USAGE_UNKNOWN) continue;
                 JSONObject row = apps.get(uid);
                 if (row == null) {
-                    row = new JSONObject().put("uid", uid).put("players", 0).put("controllable", 0).put("errors", 0);
+                    row = new JSONObject().put("uid", uid).put("players", 0).put("controllable", 0).put("errors", 0).put("playing",false);
                     apps.put(uid, row);
                 }
-                row.put("players", row.getInt("players") + 1);
+                row.put("players", row.getInt("players") + 1);if(playbackState==2)row.put("playing",true);
                 Object proxy = call(player, "getPlayerProxy");
                 if (proxy == null) continue;
                 float level = (float) Math.max(0, Math.min(1, levels.optDouble(Integer.toString(uid), 1)));

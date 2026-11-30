@@ -2,11 +2,32 @@ package app.volumestyles;
 import java.util.*;
 /** Stable ordering shared by the editor and panel renderer. */
 final class PanelOrder {
+ static final String ACTIVE="a:*";
+ static String withActiveSlot(String saved){
+  List<String> order=parse(saved);
+  if(!order.contains(ACTIVE)){
+   int index=0;for(int i=0;i<order.size();i++)if(order.get(i).startsWith("a:")){index=i;break;}
+   order.add(index,ACTIVE);
+  }
+  order.removeIf(t->t.startsWith("a:")&&!t.equals(ACTIVE));
+  return String.join(",",order);
+ }
+ static List<String> resolve(String saved,List<String> candidates,List<String> active){
+  List<String> slots=new ArrayList<>(candidates);
+  List<String> selected=new ArrayList<>();
+  for(String token:active)if(candidates.contains(token)&&!selected.contains(token)){selected.add(token);slots.remove(token);}
+  slots.add(ACTIVE);
+  LinkedHashSet<String> result=new LinkedHashSet<>();
+  for(String token:ordered(withActiveSlot(saved),slots)){
+   if(token.equals(ACTIVE))result.addAll(selected);else result.add(token);
+  }
+  return new ArrayList<>(result);
+ }
  static List<String> parse(String saved){
   LinkedHashSet<String> unique=new LinkedHashSet<>();
   if(saved!=null)for(String item:saved.split(",")){
    String value=item.trim();
-   if(value.matches("s:[0-9]+|a:[A-Za-z0-9_.]+")&&unique.size()<128)unique.add(value);
+   if(value.matches("s:[0-9]+|a:[A-Za-z0-9_.]+|a:\\*")&&unique.size()<128)unique.add(value);
   }
   return new ArrayList<>(unique);
  }

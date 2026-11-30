@@ -10,14 +10,16 @@ final class PanelView extends LinearLayout {
  private boolean expanded,dragging;
  private LinearLayout apps;
  private TextView state,mode;
- private Button compactMode;
+ private PanelActionButton compactMode;
+ private final List<PanelActionButton> modeButtons=new ArrayList<>();
  private final Map<Integer,StyleSlider> streamSliders=new HashMap<>();
  private final Map<Integer,TextView> streamValues=new HashMap<>();
  private final Map<Integer,StyleSlider> appSliders=new HashMap<>();
  private final Map<Integer,TextView> appValues=new HashMap<>();
  private String signature="";
  public PanelView(Context c){this(c,false);}
- PanelView(Context c,boolean floating){
+ PanelView(Context c,boolean floating){this(Ui.panel(c),floating,true);}
+ private PanelView(Context c,boolean floating,boolean scoped){
   super(c);this.c=c;this.floating=floating;this.vertical=Ui.vertical(c);expanded=!floating;
   setOrientation(VERTICAL);setElevation(0);render();
  }
@@ -30,8 +32,9 @@ final class PanelView extends LinearLayout {
   return b;
  }
  private void render(){
-  removeAllViews();streamSliders.clear();streamValues.clear();appSliders.clear();appValues.clear();signature="";
-  int p=Ui.dp(c,expanded?12:8);setPadding(p,p,p,p);if(floating)setBackground(null);else setBackground(Ui.panelBackground(c));
+  removeAllViews();streamSliders.clear();streamValues.clear();appSliders.clear();appValues.clear();modeButtons.clear();compactMode=null;signature="";
+  int p=Ui.dp(c,expanded?12:8);setPadding(p,p,p,p);
+  setBackground(!floating||(expanded&&MixerService.prefs(c).getBoolean("expanded_background",true))?Ui.panelBackground(c):null);
   int main=PanelOptions.main(c);
   mode=Ui.text(c,"",12,Ui.accent(c));
   if(expanded){
@@ -41,21 +44,21 @@ final class PanelView extends LinearLayout {
    LinearLayout modes=new LinearLayout(c);
    String[] names={"Sound","Vibrate","Silent"};
    int[] values={AudioManager.RINGER_MODE_NORMAL,AudioManager.RINGER_MODE_VIBRATE,AudioManager.RINGER_MODE_SILENT};
-   for(int i=0;i<3;i++){final int selected=values[i];Button b=action(names[i],()->{SystemSound.mode(c,selected);update();});b.setContentDescription("Set "+names[i]+" mode");modes.addView(b,new LayoutParams(0,Ui.dp(c,48),1));}
-   addView(modes);addView(mode);Ui.gap(this,8);
+   for(int i=0;i<3;i++){final int selected=values[i];PanelActionButton b=new PanelActionButton(c,i,names[i],()->{SystemSound.mode(c,selected);update();extend();});b.setContentDescription("Set "+names[i]+" mode");modeButtons.add(b);modes.addView(b,new LayoutParams(0,Ui.dp(c,65),1));}
+   addView(modes);Ui.gap(this,8);
   }else if(!vertical){
    LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);
    top.addView(Ui.text(c,PanelOptions.LABELS[PanelOptions.index(c)],14,Ui.text(c)),new LayoutParams(0,-2,1));
-   Button sound=action(SystemSound.mode(c),()->{SystemSound.cycle(c);render();});
+   PanelActionButton sound=new PanelActionButton(c,currentMode(),"",()->{SystemSound.cycle(c);update();extend();});
    compactMode=sound;
    sound.setContentDescription("Sound mode: "+SystemSound.mode(c)+". Tap to cycle Sound, Vibrate and Silent.");
-   top.addView(sound,new LayoutParams(Ui.dp(c,72),Ui.dp(c,44)));
+   top.addView(sound,new LayoutParams(Ui.dp(c,48),Ui.dp(c,48)));
    addView(top);
   }else{
-   Button sound=action(SystemSound.mode(c),()->{SystemSound.cycle(c);render();});
+   PanelActionButton sound=new PanelActionButton(c,currentMode(),"",()->{SystemSound.cycle(c);update();extend();});
    compactMode=sound;
    sound.setContentDescription("Sound mode: "+SystemSound.mode(c)+". Tap to cycle.");
-   addView(sound,new LayoutParams(-1,Ui.dp(c,44)));
+   addView(sound,new LayoutParams(-1,Ui.dp(c,48)));
   }
   apps=Ui.column(c);apps.setOrientation(vertical?HORIZONTAL:VERTICAL);
   if(vertical){
@@ -86,9 +89,10 @@ final class PanelView extends LinearLayout {
   }
   update();
  }
- private Button toggle(){
-  Button b=action(expanded?"\u2303":"\u22ef",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();});
-  b.setTextSize(22);b.setContentDescription(expanded?"Collapse volume panel":"Expand volume panel");return b;
+ private int currentMode(){String value=SystemSound.mode(c);return value.equals("Vibrate")?1:value.equals("Silent")?2:0;}
+ private PanelActionButton toggle(){
+  PanelActionButton b=new PanelActionButton(c,expanded?PanelActionButton.COLLAPSE:PanelActionButton.EXPAND,"",()->{if(dragging)return;expanded=!expanded;render();if(MixerService.instance!=null)MixerService.instance.resizePanel();Motion.enter(this);});
+  b.setContentDescription(expanded?"Collapse volume panel":"Expand volume panel");return b;
  }
  private LinearLayout system(int stream){
   AudioManager audio=c.getSystemService(AudioManager.class);
@@ -127,8 +131,8 @@ final class PanelView extends LinearLayout {
   if(!dragging)for(Map.Entry<Integer,StyleSlider> e:streamSliders.entrySet()){
    int n=SystemSound.level(c,e.getKey());e.getValue().progress(n);streamValues.get(e.getKey()).setText(n+" / "+e.getValue().max());
   }
-  mode.setText("Mode: "+SystemSound.mode(c));
-  if(compactMode!=null)compactMode.setText(SystemSound.mode(c));
+  if(compactMode!=null)compactMode.icon(currentMode(),"Sound mode: "+SystemSound.mode(c)+". Tap to cycle.");
+  for(int i=0;i<modeButtons.size();i++)modeButtons.get(i).selected(i==currentMode());
   if(!expanded)return;
   MixerService service=MixerService.instance;
   List<MixerService.AppRow> rows=service==null||!service.ready?Collections.emptyList():service.rows;
@@ -137,7 +141,7 @@ final class PanelView extends LinearLayout {
   List<String> candidates=new ArrayList<>();Map<String,MixerService.AppRow> appRows=new HashMap<>();
   for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))candidates.add("s:"+stream);
   for(MixerService.AppRow r:rows){String token="a:"+r.packageName;candidates.add(token);appRows.put(token,r);}
-  List<String> order=PanelOrder.ordered(MixerService.prefs(c).getString("panel_order",""),candidates);
+  List<String> order=PanelOrder.resolve(MixerService.prefs(c).getString("panel_order",""),candidates,service==null?Collections.emptyList():service.activeTokens);
   StringBuilder key=new StringBuilder(String.join(",",order));
   for(MixerService.AppRow r:rows)key.append(r.uid).append(':').append(r.controllable).append(':').append(r.errors).append(':').append(r.retained).append(';');
   if(!signature.equals(key.toString())&&!dragging){

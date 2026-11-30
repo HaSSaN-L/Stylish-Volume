@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0
+- Final build/lint and 55 tests passed; hardware checks remain pending.
+- Keep Enable Stylish Volume at the top of every settings page; disable stops the mixer/panel and restores attenuation while retaining preferences.
+- Split settings into focused pages, keeping the current page and scroll position when preferences change.
+- Separate app appearance from panel styles and provide independent wallpaper-color switches.
+- Add Pure Black and Nothing app themes. Nothing keeps an AMOLED black canvas, white text, red accents and monospace details.
+- Replace text-heavy sound-mode and expand controls with consistent drawn icons and selected-state feedback.
+- Add optional soft expanded background and native Android 12+ blur with configurable strength and system-availability fallback.
+- Add light page/open/expand motion and press feedback; respect Android's animation setting.
+- Replace package-specific sorting with one automatic Active audio app slot, migrating the old app position. Any newly playing app uses it without setup; paused/muted controls remain recoverable.
+- Expose real started/paused player metadata without relying on audibility, so muted playback still counts as active.
+- Add regression tests for app switching, legacy sorting, simultaneous audio, pause retention, playback metadata and independent app themes.
+
 ## 0.6.0
 - Remove the bottom close button and the floating panel's outer background/shadow.
 - Keep expand/collapse at the bottom; dismiss by touching outside.
