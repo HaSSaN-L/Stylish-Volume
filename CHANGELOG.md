@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.9
+- Allow -32 to +32 dp blur areas independently for compact and extended panels. Negative values shrink the backdrop inside panel bounds.
+- Separate the non-touchable blur backdrop from the transparent control window, preserving all controls and touch targets at negative sizes.
+- Keep positive surroundings, independent strengths, screen-bound clamping, transitions and dismissal behavior.
+
 ## 0.8.8
 - Add separate compact and extended blur area sizes (0-32 dp around the panel) and strengths (0-80 dp softness).
 - Preserve previous blur strength for both states and default extra area to zero. Each control previews its matching panel.
