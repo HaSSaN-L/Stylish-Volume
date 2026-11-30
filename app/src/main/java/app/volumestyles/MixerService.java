@@ -3,6 +3,8 @@ package app.volumestyles;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.hardware.display.DisplayManager;
 import android.graphics.PixelFormat;
 import android.os.*;
 import android.provider.Settings;
@@ -30,7 +32,18 @@ public final class MixerService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private WindowManager windows;
+    private Context overlayContext;
     private PanelView panel;
+    private String viewportKey="";
+    private final Runnable refreshViewport=()->{
+        if(panel==null)return;PanelViewport v=PanelViewport.read(overlayContext);
+        String key=v.left+":"+v.top+":"+v.right+":"+v.bottom+":"+getResources().getDisplayMetrics().density;
+        if(!key.equals(viewportKey)){viewportKey=key;panel.reload();refreshPanelLayout();}
+    };
+    private final DisplayManager.DisplayListener displayListener=new DisplayManager.DisplayListener(){
+        public void onDisplayAdded(int id){}public void onDisplayRemoved(int id){}
+        public void onDisplayChanged(int id){main.removeCallbacks(refreshViewport);main.post(refreshViewport);}
+    };
     private ScrollView panelWindow;
     private OverlayPanelWindow overlayWindow;
     private final Set<OverlayPanelWindow> closingWindows=new HashSet<>();
@@ -64,7 +77,9 @@ public final class MixerService extends Service {
         instance = this;
         activeTracker.remember("a:"+prefs(this).getString("last_audio_package",""));
         activeTracker.remember("a:"+prefs(this).getString("recent_audio_package",""));
-        windows=(WindowManager)getSystemService(WINDOW_SERVICE);
+        overlayContext=Build.VERSION.SDK_INT>=30?createDisplayContext(getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,null):this;
+        windows=overlayContext.getSystemService(WindowManager.class);
+        getSystemService(DisplayManager.class).registerDisplayListener(displayListener,main);
         if(Build.VERSION.SDK_INT>=31)windows.addCrossWindowBlurEnabledListener(blurChanged);
         NotificationManager manager = getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("mixer", "Automatic app mixer", NotificationManager.IMPORTANCE_LOW));
@@ -213,8 +228,8 @@ public final class MixerService extends Service {
     public void show() {
         if (!prefs(this).getBoolean("enabled",false)||!Settings.canDrawOverlays(this)) return;
         if (panel != null) { panel.update(); extend(); return; }
-        panel = new PanelView(this, true);
-        panelWindow = new ScrollView(this) {
+        panel = new PanelView(overlayContext, true);
+        panelWindow = new ScrollView(overlayContext) {
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
                 if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { hide(); return true; }
                 extend(); return super.dispatchTouchEvent(e);
@@ -225,7 +240,7 @@ public final class MixerService extends Service {
         panelWindow.setVerticalScrollBarEnabled(false);
         panelWindow.addView(panel, new ScrollView.LayoutParams(-1,-2));
         try {
-            overlayWindow=new OverlayPanelWindow(this,panelWindow,this::hide,closed->{
+            overlayWindow=new OverlayPanelWindow(overlayContext,panelWindow,this::hide,closed->{
                 closingWindows.remove(closed);
                 if(overlayWindow==closed){overlayWindow=null;panel=null;panelWindow=null;main.removeCallbacks(hidePanel);}
             });
@@ -237,16 +252,19 @@ public final class MixerService extends Service {
     private void place(WindowManager.LayoutParams layout) {
         // Background blur belongs to the floating window bounds; never blur/dim the whole screen.
         layout.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND);layout.dimAmount=0;
-        int screenWidth=getResources().getDisplayMetrics().widthPixels;
-        int screenHeight=getResources().getDisplayMetrics().heightPixels;
-        int gap=Ui.dp(this,PanelOptions.inset(this)),safe=Ui.dp(this,24);
-        layout.width=PanelOptions.fitWidth(Ui.dp(this,PanelOptions.width(this,panel.expanded())),screenWidth,gap);
+        PanelViewport viewport=PanelViewport.read(overlayContext);
+        int gap=PanelViewport.horizontalInset(Ui.dp(overlayContext,PanelOptions.inset(this)),viewport.width(),Ui.dp(overlayContext,48));
+        int safe=Ui.dp(overlayContext,6);
+        layout.flags|=WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        if(Build.VERSION.SDK_INT>=30){layout.setFitInsetsTypes(0);layout.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;}
+        else if(Build.VERSION.SDK_INT>=28)layout.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        layout.width=PanelOptions.fitWidth(Ui.dp(overlayContext,PanelOptions.width(this,panel.expanded())),viewport.width(),gap);
         panel.measure(View.MeasureSpec.makeMeasureSpec(layout.width,View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-        layout.height=Math.min(panel.getMeasuredHeight(),Math.max(1,screenHeight-safe*2));
-        layout.gravity=Gravity.TOP | (PanelOptions.left(this)?Gravity.LEFT:Gravity.RIGHT);
-        layout.x=gap;
-        layout.y=PanelOptions.offset(screenHeight,layout.height,PanelOptions.percent(this),safe);
+        layout.height=Math.min(panel.getMeasuredHeight(),Math.max(1,viewport.height()-safe*2));
+        layout.gravity=Gravity.TOP|Gravity.LEFT;
+        layout.x=PanelViewport.edgeX(viewport.left,viewport.right,layout.width,gap,PanelOptions.left(this));
+        layout.y=PanelViewport.position(viewport.top,viewport.height(),layout.height,PanelOptions.percent(this),safe);
     }
 
     public void rebuildPanel() { if(panel!=null) { panel.reload(); refreshPanelLayout(); extend(); } }
@@ -264,10 +282,12 @@ public final class MixerService extends Service {
         OverlayPanelWindow old=overlayWindow;overlayWindow=null;panel=null;panelWindow=null;
         if(old!=null){closingWindows.add(old);old.dismiss(!closing);}
     }
+    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);viewportKey="";main.post(refreshViewport);}
 
     @Override public void onDestroy() {
         closing = true; instance = null; ready = false;
         if(Build.VERSION.SDK_INT>=31)windows.removeCrossWindowBlurEnabledListener(blurChanged);
+        getSystemService(DisplayManager.class).unregisterDisplayListener(displayListener);
         main.removeCallbacksAndMessages(null); hide();
         for(OverlayPanelWindow old:new ArrayList<>(closingWindows))old.dismiss(false);
         closingWindows.clear();

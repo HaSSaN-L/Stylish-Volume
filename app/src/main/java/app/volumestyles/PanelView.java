@@ -70,8 +70,8 @@ final class PanelView extends LinearLayout {
     contents.addView(apps);
     if(floating){
      ScrollView scroll=new ScrollView(c);scroll.addView(contents);
-     int maxHeight=c.getResources().getDisplayMetrics().heightPixels-Ui.dp(c,360);
-     addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,100),maxHeight))));
+     int maxHeight=PanelViewport.read(c).height()-Ui.dp(c,220);
+     addView(scroll,new LayoutParams(-1,Math.min(Ui.dp(c,176),Math.max(Ui.dp(c,48),maxHeight))));
     }else addView(contents);
    }
   }
@@ -108,7 +108,7 @@ final class PanelView extends LinearLayout {
    LayoutParams lp=new LayoutParams(Ui.dp(c,column),-2);if(expanded)lp.setMarginEnd(Ui.dp(c,6));item.setLayoutParams(lp);
    TextView title=Ui.text(c,name,12,Ui.text(c));title.setGravity(Gravity.CENTER);title.setMaxLines(2);
    item.addView(title,new LayoutParams(-1,Ui.dp(c,26)));
-   int height=PanelOptions.length(c);
+   int height=floating?PanelOptions.adaptiveLength(c,expanded):PanelOptions.length(c);
    item.addView(slider,new LayoutParams(Ui.dp(c,Math.min(64,column)),Ui.dp(c,height)));
    FrameLayout iconSlot=new FrameLayout(c);if(icon!=null){FrameLayout.LayoutParams ip=new FrameLayout.LayoutParams(Ui.dp(c,20),Ui.dp(c,20),Gravity.CENTER);iconSlot.addView(icon,ip);}
    item.addView(iconSlot,new LayoutParams(-1,Ui.dp(c,24)));
