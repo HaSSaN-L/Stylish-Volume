@@ -4,11 +4,15 @@ A native Android volume panel with automatic per-app mixing, visual style previe
 
 Prototype / debug builds. Previously named **Volume Styles**. Install updates over the previous app to keep settings.
 
-[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.12) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Current test build](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9) | [All releases](https://github.com/HaSSaN-L/Stylish-Volume/releases) | [Changelog](CHANGELOG.md) | [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 All 0.x builds are prototypes. **1.0 is reserved for the first user release and has not been released.**
 
 ## Features
+
+![Approved icon and themed examples](artwork/icon-preview.png)
+
+- Approved adaptive app icon: two white slider bars, a red accent and a speaker above them. Includes a monochrome layer for Android 13+ [Themed icons](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive) on supported launchers. Enable Themed icons in Wallpaper & style to follow your wallpaper palette; otherwise the normal icon stays black, white and red. Notification artwork also follows the new design.
 
 - Optional Per-app volume switch in Volume controls. When enabled, automatically discovers media apps through Shizuku, root-started Shizuku or Sui. Turning it off restores player gains, hides app sliders and keeps saved app levels; system sliders keep working without Shizuku. Existing installations keep per-app volume enabled until changed.
 - Saved per-app relative volume. Show every playing app and only one recent app; the recent control has no timeout and survives service restarts until another app replaces it.
@@ -108,6 +112,7 @@ These are debug-signed prototypes. Signing keys, credentials, local SDK paths an
 | [0.8.0](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.0) | Themed aligned buttons, one persistent recent app, grouped active apps, distinct rails and live blur | Build/lint and 69 tests |
 | [0.8.1](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.1) | Material mode icons, optional animated panel-only blur, side collapse, adaptive landscape and licensing | Build/lint and 89 tests |
 | [0.8.2](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.2) | Outside dismissal, deliberate slider input, recent position, bottom collapse, auto call control and step size | Build/lint and 110 tests |
+| [0.9](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.9) | Approved launcher icon with Monet themed-icon support | Build/lint and 173 tests |
 | [0.8.12](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.12) | Live strength updates, working previews and blur reset | Build/lint and 173 tests |
 | [0.8.11](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.11) | Narrower blur around visible sliders and icons | Build/lint and 162 tests |
 | [0.8.10](https://github.com/HaSSaN-L/Stylish-Volume/releases/tag/v0.8.10) | Width-only blur adjustment with a panel/icon border minimum | Build/lint and 160 tests |

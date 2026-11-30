@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9
+- Apply the approved icon: two slider bars forming a V, a red level accent, and a small speaker at the top between the bars.
+- Add adaptive regular/round launcher icons and an Android 13+ monochrome layer for system Themed icons / Monet.
+- Supply an original vector source, launcher-size previews and a monochrome notification variant. Document launcher-controlled theming in About and README.
+
 ## 0.8.12
 - Apply blur strength immediately while dragging, avoiding repeatedly restarted animations. Update native radius and frost opacity together and redraw the backdrop.
 - Make compact/extended previews temporary overrides that work with saved blur switches off. Clear overrides when hidden or opened normally; keep saved switches unchanged.
