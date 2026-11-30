@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.2 (prototype)
+- Final build/lint and 110 tests passed; phone checks remain pending.
+- Dismiss outside touches at the Dialog dispatch boundary, with explicit non-modal/outside-touch flags and native outside-cancel fallback.
+- Accept level taps and intentional drags beginning on the painted track/thumb; ignore padding and labels. Cross-axis swipes release the gesture for scrolling, and canceled/multi-pointer gestures cannot jump the level.
+- Return the Collapse control below the sliders with an up arrow; reserve footer space in adaptive landscape layouts.
+- Add Default / First (after main) positioning for the single recent app.
+- Detect cellular/VoIP call audio modes independently of Shizuku availability. Temporarily make Call the primary control and restore the configured main stream when the call ends.
+- Route custom hardware volume steps to the call stream while in a call; ringing and screening modes keep normal Android key handling.
+- Add 2-101 total slider positions, including minimum and maximum, for app sliders. Cap system sliders to their real levels; volume buttons follow the selected grid. Custom positions are off by default.
+- Add a short sound-mode icon fade/scale and selected-mode pulse, respecting the general/system animation settings.
+- Retain the 0.x prototype prerelease status; 1.0 remains reserved.
+
 ## 0.8.1 (prototype)
 - Final build/lint and 89 tests passed; phone checks remain pending.
 - Replace improvised Sound/Vibrate/Silent glyphs with official Apache-2.0 Google Material icons, converted to Android vectors without changing their paths.
