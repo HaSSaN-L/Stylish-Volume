@@ -82,7 +82,7 @@ final class StyleSlider extends View {
   else {clip.reset();clip.addRoundRect(rect,radius,radius,Path.Direction.CW);canvas.save();canvas.clipPath(clip);canvas.drawRect(filled,p);canvas.restore();}
   int content=colors.icon;
   float x=vertical?center:(geometry.leadingIcon?filled.right-thickness/2:start+thickness/2),y=vertical?(geometry.leadingIcon?filled.top+thickness/2:end-thickness/2):center;
-  if(style!=3)glyph.draw(canvas,p,x,y,d(1),!geometry.capsule&&f<.18f?Ui.text(getContext()):content,stream,progress==0&&zeroMutes);
+  if(style!=3)glyph.draw(canvas,p,x,y,d(1),!geometry.capsule&&f<.18f?Ui.text(getContext()):content,stream,progress==0&&zeroMutes,getContext());
   if(style==9){color(0x77FFFFFF);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));canvas.drawRoundRect(rect,radius,radius,p);p.setStyle(Paint.Style.FILL);}
  }
  private boolean hit(float x,float y){SliderGeometry g=SliderGeometry.of(Ui.style(getContext()));float thickness=g.line?14:g.dots?8:g.thickness;if(!vertical)thickness=Math.min(thickness,getHeight()/getResources().getDisplayMetrics().density-14);return PanelInteraction.hit(vertical,getWidth(),getHeight(),x,y,d(thickness),d(10),d(4));}

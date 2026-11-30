@@ -1,14 +1,19 @@
 package app.volumestyles;
 import android.graphics.*;
-/** Stream glyphs; geometry is independently drawn, with no proprietary assets. */
+import android.content.Context;
+import android.graphics.drawable.Drawable;
+/** Material phone/bell vectors distinguish Ring from Notifications. */
 final class SoundGlyph {
  private final Path path=new Path();
- void draw(Canvas c,Paint p,float x,float y,float scale,int tint,int stream,boolean muted){
+ private final Drawable[] alerts=new Drawable[2];
+ void draw(Canvas c,Paint p,float x,float y,float scale,int tint,int stream,boolean muted,Context context){
   c.save();c.translate(x,y);c.scale(scale,scale);p.setShader(null);p.setColor(tint);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);path.reset();
-  if(stream==3){ // music
+  if(stream==2||stream==5){
+   int index=stream==2?0:1;
+   if(alerts[index]==null){alerts[index]=context.getDrawable(index==0?R.drawable.ic_stream_ring:R.drawable.ic_stream_notification).mutate();alerts[index].setBounds(-12,-12,12,12);}
+   alerts[index].setTint(tint);alerts[index].setAlpha(p.getAlpha());alerts[index].draw(c);
+  }else if(stream==3){ // music
    c.drawLine(-1,-7,-1,4,p);c.drawLine(-1,-7,7,-9,p);c.drawLine(7,-9,7,2,p);p.setStyle(Paint.Style.FILL);c.drawOval(-7,2,0,7,p);c.drawOval(1,0,8,5,p);
-  }else if(stream==2||stream==5){ // bell
-   path.moveTo(-7,4);path.lineTo(-5,1);path.lineTo(-5,-3);path.cubicTo(-5,-10,5,-10,5,-3);path.lineTo(5,1);path.lineTo(7,4);path.close();c.drawPath(path,p);c.drawArc(-2,4,2,9,0,180,false,p);
   }else if(stream==4){ // alarm
    c.drawCircle(0,0,7,p);c.drawLine(0,-4,0,0,p);c.drawLine(0,0,4,2,p);c.drawLine(-8,-6,-4,-9,p);c.drawLine(4,-9,8,-6,p);c.drawLine(-4,6,-6,9,p);c.drawLine(4,6,6,9,p);
   }else if(stream==0){ // call
