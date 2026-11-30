@@ -17,7 +17,7 @@ public class ActiveAppTest {
   assertEquals(list("a:any.package","s:2","s:4"),PanelOrder.resolve("",list("s:2","s:4","a:any.package"),list("a:any.package")));
  }
  @Test public void simultaneousAppsExpandOneSlotWithoutDuplicates(){
-  assertEquals(list("s:2","a:facebook","a:youtube","s:4"),PanelOrder.resolve("s:2,a:*,s:4",list("s:2","s:4","a:youtube","a:facebook"),list("a:facebook","a:youtube","a:facebook")));
+  assertEquals(list("a:facebook","a:youtube","s:2","s:4"),PanelOrder.resolve("s:2,a:*,s:4",list("s:2","s:4","a:youtube","a:facebook"),list("a:facebook","a:youtube","a:facebook")));
  }
  @Test public void slotDisappearsWhenNoAppsAreAvailable(){
   assertEquals(list("s:2","s:4"),PanelOrder.resolve("s:2,a:*,s:4",list("s:2","s:4"),list("a:gone")));

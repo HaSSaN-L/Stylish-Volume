@@ -60,6 +60,8 @@ public final class MixerService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         instance = this;
+        activeTracker.remember("a:"+prefs(this).getString("last_audio_package",""));
+        activeTracker.remember("a:"+prefs(this).getString("recent_audio_package",""));
         windows = (WindowManager) getSystemService(WINDOW_SERVICE);
         if(Build.VERSION.SDK_INT>=31)windows.addCrossWindowBlurEnabledListener(blurChanged);
         NotificationManager manager = getSystemService(NotificationManager.class);
@@ -138,6 +140,15 @@ public final class MixerService extends Service {
                 row -> new AppRow(row.uid, row.packageName, row.label, 0, 0, 0, true));
             Set<Integer> listed = new HashSet<>();
             for (AppRow row : next) listed.add(row.uid);
+            // Persist the last audio apps across service restarts, without a time limit.
+            for(String key:new String[]{"last_audio_package","recent_audio_package"}){
+                String name=prefs(this).getString(key,"");if(name.isEmpty())continue;
+                try{
+                    android.content.pm.ApplicationInfo info=packages.getApplicationInfo(name,0);
+                    if(info.uid/100000!=android.os.Process.myUid()/100000||!listed.add(info.uid))continue;
+                    next.add(new AppRow(info.uid,name,packages.getApplicationLabel(info).toString(),0,0,0,true));
+                }catch(PackageManager.NameNotFoundException ignored){}
+            }
             // A muted app must always have a recovery control, even if its player
             // stops or the client process restarts. Preferences only exist for apps
             // the user previously adjusted; this never lists arbitrary installed apps.
@@ -155,8 +166,14 @@ public final class MixerService extends Service {
             next.sort(Comparator.comparing(r -> r.label.toLowerCase(Locale.ROOT)));
             List<String> playing=new ArrayList<>(),available=new ArrayList<>();
             for(AppRow row:next){String token="a:"+row.packageName;available.add(token);if(row.playing)playing.add(token);}
-            activeTokens=Collections.unmodifiableList(activeTracker.update(playing,available));
-            rows = Collections.unmodifiableList(next);
+            List<String> visible=activeTracker.visible(playing,available);
+            List<String> live=new ArrayList<>();for(String token:visible)if(playing.contains(token))live.add(token);
+            activeTokens=Collections.unmodifiableList(live);
+            Map<String,AppRow> byToken=new HashMap<>();for(AppRow row:next)byToken.put("a:"+row.packageName,row);
+            List<AppRow> display=new ArrayList<>();for(String token:visible)if(byToken.containsKey(token))display.add(byToken.get(token));
+            rows = Collections.unmodifiableList(display);
+            if(!live.isEmpty())rememberPackage("last_audio_package",live.get(0).substring(2));
+            for(String token:visible)if(!playing.contains(token)){rememberPackage("recent_audio_package",token.substring(2));break;}
             ready = true;
             status = response.optString("identity") + " connected";
             detail = next.isEmpty() ? "Play media in any app. It will appear automatically." : "Live media apps detected automatically";
@@ -181,6 +198,7 @@ public final class MixerService extends Service {
     }
 
     public int level(AppRow row) { return prefs(this).getInt("level:" + row.packageName, 100); }
+    private void rememberPackage(String key,String name){if(!name.equals(prefs(this).getString(key,"")))prefs(this).edit().putString(key,name).apply();}
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         if (intent != null && "STOP".equals(intent.getAction())) {

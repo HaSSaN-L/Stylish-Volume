@@ -16,6 +16,11 @@ final class PanelOrder {
   List<String> slots=new ArrayList<>(candidates);
   List<String> selected=new ArrayList<>();
   for(String token:active)if(candidates.contains(token)&&!selected.contains(token)){selected.add(token);slots.remove(token);}
+  // Concurrent audio is grouped immediately after the pinned main control.
+  if(selected.size()>1){
+   LinkedHashSet<String> result=new LinkedHashSet<>(selected);
+   result.addAll(ordered(withActiveSlot(saved),slots));return new ArrayList<>(result);
+  }
   slots.add(ACTIVE);
   LinkedHashSet<String> result=new LinkedHashSet<>();
   for(String token:ordered(withActiveSlot(saved),slots)){
