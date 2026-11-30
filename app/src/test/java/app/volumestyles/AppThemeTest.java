@@ -15,7 +15,7 @@ public class AppThemeTest {
  @Test public void blackAndNothingHaveAnActualBlackCanvas(){assertEquals(0xFF000000,Ui.bg(context(3,false)));assertEquals(0xFF000000,Ui.bg(context(4,false)));}
  @Test public void panelStyleDoesNotChangeAppTheme(){
   Context c=context(3,false);SharedPreferences p=c.getSharedPreferences("volume_styles",0);
-  for(int style=0;style<Ui.STYLES.length;style++){when(p.getInt("style",6)).thenReturn(style);assertFalse(Ui.light(c));assertEquals(0xFF000000,Ui.bg(c));assertEquals(3,Ui.appTheme(c));}
+  for(int style:Ui.STYLE_IDS){when(p.getInt("style",6)).thenReturn(style);assertFalse(Ui.light(c));assertEquals(0xFF000000,Ui.bg(c));assertEquals(3,Ui.appTheme(c));}
   verify(p,never()).getInt("style",6);
  }
  @Test public void themeNameIsNothing(){assertEquals("Nothing",Ui.APP_THEMES[4]);}

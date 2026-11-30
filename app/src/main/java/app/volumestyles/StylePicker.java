@@ -9,13 +9,19 @@ final class StylePicker extends HorizontalScrollView {
   LinearLayout row=new LinearLayout(c);row.setPadding(0,Ui.dp(c,4),0,Ui.dp(c,4));addView(row);
   View selected=null;
   for(int i=0;i<Ui.STYLES.length;i++){
-   final int style=i;boolean active=Ui.style(c)==i;
+   final int style=Ui.STYLE_IDS[i];boolean active=Ui.style(c)==style;
    LinearLayout card=Ui.column(c);card.setGravity(Gravity.CENTER);int p=Ui.dp(c,10);card.setPadding(p,p,p,p);
    GradientDrawable bg=Ui.shape(c,Ui.card(c),20);bg.setStroke(Ui.dp(c,active?2:1),active?Ui.accent(c):Ui.track(c));card.setBackground(bg);
-   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Ui.dp(c,126),Ui.dp(c,164));lp.setMarginEnd(Ui.dp(c,10));row.addView(card,lp);
-   FrameLayout preview=new FrameLayout(c);StyleSlider slider=new StyleSlider(c,Ui.vertical(c),i);slider.max(100);slider.progress(65);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Ui.dp(c,138),Ui.dp(c,230));lp.setMarginEnd(Ui.dp(c,10));row.addView(card,lp);
+   FrameLayout preview=new FrameLayout(c);StyleSlider slider=new StyleSlider(c,Ui.vertical(c),style);slider.max(100);slider.progress(65);
    slider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-   FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(Ui.vertical(c)?Ui.dp(c,56):-1,Ui.vertical(c)?Ui.dp(c,92):Ui.dp(c,52));sp.gravity=Gravity.CENTER;preview.addView(slider,sp);
+   Context pc=Ui.preview(c,style);LinearLayout sample=Ui.column(pc);sample.setGravity(Gravity.CENTER_HORIZONTAL);
+   PanelActionButton sound=new PanelActionButton(pc,PanelActionButton.SOUND,"",()->{});sound.setEnabled(false);sound.setScaleX(.75f);sound.setScaleY(.75f);sound.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   PanelActionButton expand=new PanelActionButton(pc,PanelActionButton.EXPAND,"",()->{});expand.setEnabled(false);expand.setScaleX(.75f);expand.setScaleY(.75f);expand.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   sample.addView(sound,new LinearLayout.LayoutParams(Ui.dp(c,56),Ui.dp(c,40)));
+   sample.addView(slider,new LinearLayout.LayoutParams(Ui.vertical(c)?Ui.dp(c,56):-1,Ui.vertical(c)?Ui.dp(c,80):Ui.dp(c,52)));
+   sample.addView(expand,new LinearLayout.LayoutParams(Ui.dp(c,56),Ui.dp(c,40)));
+   FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,-2);sp.gravity=Gravity.CENTER;preview.addView(sample,sp);
    card.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
    TextView name=Ui.text(c,Ui.STYLES[i].replace(" inspired",""),13,Ui.text(c));name.setGravity(Gravity.CENTER);card.addView(name);
    TextView state=Ui.text(c,active?"Selected":"Preview",11,active?Ui.accent(c):Ui.muted(c));state.setGravity(Gravity.CENTER);card.addView(state);

@@ -7,12 +7,16 @@ import android.os.Build;
 import android.view.View;
 import android.widget.*;
 final class Ui {
- static final String[] STYLES={"Midnight","Paper","Aurora","One UI inspired","Android 15 (OSS)","Android 11 (OSS)","Android 12 / Monet","OxygenOS inspired","Nothing dots","HyperOS glass"};
+ static final String[] STYLES={"One UI inspired","Android 15 (OSS)","Android 11 (OSS)","Android 12 / Monet","OxygenOS inspired","Nothing dots","HyperOS glass"};
+ static final int[] STYLE_IDS={3,4,5,6,7,8,9};
  static final String[] APP_THEMES={"System","Light","Dark","Pure Black","Nothing"};
  static final class PanelContext extends ContextWrapper {
-  PanelContext(Context base){super(base);}
+  final int previewStyle;
+  PanelContext(Context base){this(base,-1);}
+  PanelContext(Context base,int style){super(base);previewStyle=style;}
  }
  static Context panel(Context c){return c instanceof PanelContext?c:new PanelContext(c);}
+ static Context preview(Context c,int style){return new PanelContext(c,style);}
  static int appTheme(Context c){return Math.max(0,Math.min(4,MixerService.prefs(c).getInt("app_theme",0)));}
  static boolean light(Context c){
   if(c instanceof PanelContext)return panelLight(c);
@@ -27,7 +31,7 @@ final class Ui {
  static int accent(Context c){if(c instanceof PanelContext)return panelaccent(c);if(appTheme(c)==4)return Color.rgb(233,58,48);return appMonet(c)?appSys(c,android.R.color.system_accent1_600,android.R.color.system_accent1_200):Color.rgb(87,167,146);}
  static int track(Context c){if(c instanceof PanelContext)return paneltrack(c);return light(c)?Color.rgb(220,226,226):Color.rgb(44,47,49);}
  static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
- static int style(Context c){return Math.max(0,Math.min(9,MixerService.prefs(c).getInt("style",6)));}
+ static int style(Context c){if(c instanceof PanelContext&&((PanelContext)c).previewStyle>=3)return ((PanelContext)c).previewStyle;int saved=MixerService.prefs(c).getInt("style",6);return saved>=3&&saved<=9?saved:6;}
  static boolean monet(Context c){return Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("monet",true);}
  static boolean panelLight(Context c){if(style(c)==8||style(c)==9)return false;if(monet(c)||style(c)==6)return(c.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)!=Configuration.UI_MODE_NIGHT_YES;return style(c)==1||style(c)==3||style(c)==4;}
  static int sys(Context c,int l,int d){return c.getColor(panelLight(c)?l:d);}
@@ -45,8 +49,9 @@ final class Ui {
  }
  static GradientDrawable panelBackground(Context c){
   if(style(c)==9){
-   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xE6505155,0xE62F3033});
-   glass.setCornerRadius(dp(c,26));glass.setStroke(dp(c,1),0x66FFFFFF);return glass;
+   boolean blur=Build.VERSION.SDK_INT>=31&&MixerService.prefs(c).getBoolean("background_blur",false)&&c.getSystemService(android.view.WindowManager.class).isCrossWindowBlurEnabled();
+   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,blur?new int[]{0xA0828790,0x90717680}:new int[]{0xEF555A63,0xEF41464E});
+   glass.setCornerRadius(dp(c,18));glass.setStroke(dp(c,1),0x55FFFFFF);return glass;
   }
   return shape(c,style(c)==8?Color.rgb(29,29,29):card(c),panelRadius(c));
  }

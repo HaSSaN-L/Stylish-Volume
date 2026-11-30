@@ -10,28 +10,36 @@ final class StyleSlider extends View {
  private final Paint p=new Paint(3);
  private final RectF rect=new RectF();
  private final RectF filled=new RectF();
+ private final Path clip=new Path();
+ private final SoundGlyph glyph=new SoundGlyph();
+ private int stream=3;
+ private LinearGradient glass;
+ private SliderGeometry geometry;
+ private int geometryStyle=-1;
  private final boolean vertical;
  private int previewStyle=-1;
  private int progress,max=100;
  private Listener listener;
  StyleSlider(Context c,boolean v){super(c);vertical=v;setFocusable(true);setClickable(true);}
- StyleSlider(Context c,boolean v,int style){this(Ui.panel(c),v);previewStyle=style;setFocusable(false);setClickable(false);}
+ StyleSlider(Context c,boolean v,int style){this(Ui.preview(c,style),v);previewStyle=style;setFocusable(false);setClickable(false);}
+ void stream(int value){stream=value;}
  void listener(Listener l){listener=l;} void max(int n){max=Math.max(1,n);} int max(){return max;} void progress(int n){set(n,false);}
  private void set(int n,boolean user){n=Math.max(0,Math.min(max,n));boolean changed=n!=progress;if(!changed)return;if(changed&&user)Haptics.tick(getContext(),n==0||n==max);progress=n;invalidate();if(listener!=null)listener.changed(n,user);if(user)sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);}
  private float d(float n){return Ui.dp(getContext(),n);}
  @Override protected void onMeasure(int w,int h){setMeasuredDimension(resolveSize((int)d(vertical?64:220),w),resolveSize((int)d(vertical?190:60),h));}
- private void color(int c){p.setColor(c);p.setAlpha(isEnabled()?255:95);}
+ private void color(int c){p.setShader(null);p.setColor(c);p.setAlpha(Math.round(Color.alpha(c)*(isEnabled()?1f:.37f)));}
+ @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);glass=new LinearGradient(0,0,w,h,new int[]{0xB8B8BCC3,0x887B8089,0xB89DA2AA},null,Shader.TileMode.CLAMP);}
  // Visual geometry follows Volume++ Android 11/12/15 render modes.
  @Override protected void onDraw(Canvas canvas){
   super.onDraw(canvas);
   int style=previewStyle>=0?previewStyle:Ui.style(getContext());
   int accent=Ui.accentFor(getContext(),style),track=Ui.track(getContext());
-  if(style==9){accent=0xEAF8FCFF;track=0x66425060;}
+  if(style==9){accent=0xEAF8FCFF;track=0x886A707A;}
   float f=progress/(float)max;
-  boolean line=style<=2||style==5;
+  if(geometryStyle!=style){geometryStyle=style;geometry=SliderGeometry.of(style);}
   float length=vertical?getHeight()-d(20):getWidth()-d(20);
   float center=vertical?getWidth()/2f:getHeight()/2f;
-  if(style==8){
+  if(geometry.dots){
    int count=16,filled=Math.round(f*count);
    float gap=length/(count-1),radius=Math.min(d(3.8f),gap*.38f);
    for(int i=0;i<count;i++){
@@ -41,7 +49,7 @@ final class StyleSlider extends View {
    }
    return;
   }
-  if(line){
+  if(geometry.line){
    float end=d(10)+length,value=vertical?end-f*length:d(10)+f*length;
    color(track);p.setStrokeWidth(d(3));p.setStrokeCap(Paint.Cap.ROUND);
    if(vertical)canvas.drawLine(center,d(10),center,end,p);else canvas.drawLine(d(10),center,end,center,p);
@@ -49,33 +57,28 @@ final class StyleSlider extends View {
    if(vertical)canvas.drawLine(center,value,center,end,p);else canvas.drawLine(d(10),center,value,center,p);
    canvas.drawCircle(vertical?center:value,vertical?value:center,d(style==5?7:9),p);return;
   }
-  float thickness=d(style==7?(isPressed()?20:32):style==3?44:40),radius=thickness/2;
+  float thickness=d(geometry.thickness),radius=d(geometry.radius);
   if(!vertical)thickness=Math.min(thickness,getHeight()-d(14));
+  radius=Math.min(radius,thickness/2);
   float start=d(10),end=start+length;
   if(vertical)rect.set(center-thickness/2,start,center+thickness/2,end);
   else rect.set(start,center-thickness/2,end,center+thickness/2);
-  if(style==6){
+  if(geometry.stick){
    // Android 12: a thin stick behind a capsule whose minimum length is its diameter.
    color(Ui.muted(getContext()));
    if(vertical)canvas.drawRoundRect(center-d(2),start,center+d(2),end,d(2),d(2),p);
    else canvas.drawRoundRect(start,center-d(2),end,center+d(2),d(2),d(2),p);
-  }else{color(track);canvas.drawRoundRect(rect,radius,radius,p);}
-  float fill=Math.min(length,thickness+(length-thickness)*f);
+  }else{color(style==3?(Ui.light(getContext())?0xFFD9DADD:0xFF44464B):track);if(style==9){p.setShader(glass);p.setAlpha(isEnabled()?255:95);}canvas.drawRoundRect(rect,radius,radius,p);p.setShader(null);}
+  float fill=geometry.fill(length,f,thickness);
   filled.set(rect);
   if(vertical)filled.top=end-fill;else filled.right=start+fill;
-  color(accent);canvas.drawRoundRect(filled,radius,radius,p);
+  color(style==3&&!Ui.monet(getContext())?(Ui.light(getContext())?0xFF55575C:0xFFE9EAED):accent);
+  if(geometry.capsule)canvas.drawRoundRect(filled,radius,radius,p);
+  else {clip.reset();clip.addRoundRect(rect,radius,radius,Path.Direction.CW);canvas.save();canvas.clipPath(clip);canvas.drawRect(filled,p);canvas.restore();}
   int content=Color.luminance(accent)>.35?Color.rgb(20,28,36):Color.WHITE;
-  float x=vertical?center:start+thickness/2,y=vertical?end-thickness/2:center;
-  speaker(canvas,x,y,content,progress==0);
+  float x=vertical?center:(geometry.leadingIcon?filled.right-thickness/2:start+thickness/2),y=vertical?(geometry.leadingIcon?filled.top+thickness/2:end-thickness/2):center;
+  if(style!=3)glyph.draw(canvas,p,x,y,d(1),style==9?0xFF376CC6:(!geometry.capsule&&f<.18f?Ui.text(getContext()):content),stream,progress==0);
   if(style==9){color(0x77FFFFFF);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1));canvas.drawRoundRect(rect,radius,radius,p);p.setStyle(Paint.Style.FILL);}
- }
- private void speaker(Canvas c,float x,float y,int tint,boolean mute){
-  color(tint);p.setStyle(Paint.Style.FILL);
-  Path path=new Path();path.moveTo(x-d(8),y-d(3));path.lineTo(x-d(4),y-d(3));path.lineTo(x+d(1),y-d(7));path.lineTo(x+d(1),y+d(7));path.lineTo(x-d(4),y+d(3));path.lineTo(x-d(8),y+d(3));path.close();c.drawPath(path,p);
-  p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(d(1.7f));p.setStrokeCap(Paint.Cap.ROUND);
-  if(mute){c.drawLine(x+d(4),y-d(3),x+d(9),y+d(3),p);c.drawLine(x+d(4),y+d(3),x+d(9),y-d(3),p);}
-  else{c.drawArc(x-d(1),y-d(6),x+d(9),y+d(6),-55,110,false,p);}
-  p.setStyle(Paint.Style.FILL);
  }
  private void touch(MotionEvent e){float f=vertical?(getHeight()-d(12)-e.getY())/(getHeight()-d(24)):(e.getX()-d(12))/(getWidth()-d(24));set(Math.round(Math.max(0,Math.min(1,f))*max),true);}
  @Override public boolean onTouchEvent(MotionEvent e){
