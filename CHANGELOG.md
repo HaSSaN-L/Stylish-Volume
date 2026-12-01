@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.9.3
+- Remove the routine playback sentence beneath the expanded sliders.
 - Keep the panel anchored to the selected screen edge during landscape video playback and rotation, with the blur background aligned.
 
 ## 0.9.2

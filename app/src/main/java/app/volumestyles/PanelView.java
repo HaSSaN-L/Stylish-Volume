@@ -143,7 +143,7 @@ final class PanelView extends LinearLayout {
   if(!expanded)return;
   MixerService service=MixerService.instance;
   List<MixerService.AppRow> rows=!PerAppVolume.enabled(c)||service==null||!service.ready?Collections.emptyList():service.rows;
-  state.setText(!PerAppVolume.enabled(c)?"Per-app volume is off.":service==null?"Enable the mixer to detect audio apps.":!service.ready?service.status:rows.isEmpty()?"Play media to detect apps.":"All playing apps and one recent app.");
+  state.setText(!PerAppVolume.enabled(c)?"Per-app volume is off.":service==null?"Enable the mixer to detect audio apps.":!service.ready?service.status:rows.isEmpty()?"Play media to detect apps.":"");
   int main=displayedMain;
   List<String> candidates=new ArrayList<>();Map<String,MixerService.AppRow> appRows=new HashMap<>();
   for(int stream:PanelOptions.STREAMS)if(stream!=main&&PanelOptions.visible(c,stream))candidates.add("s:"+stream);
