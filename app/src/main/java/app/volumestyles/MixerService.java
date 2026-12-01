@@ -36,14 +36,19 @@ public final class MixerService extends Service {
     private Context overlayContext;
     private PanelView panel;
     private String viewportKey="";
+    private void queueViewportRefresh(){main.removeCallbacks(refreshViewport);main.post(refreshViewport);}
+    private final ComponentCallbacks overlayConfiguration=new ComponentCallbacks(){
+        @Override public void onConfigurationChanged(Configuration config){queueViewportRefresh();}
+        @Override public void onLowMemory(){}
+    };
     private final Runnable refreshViewport=()->{
         if(panel==null)return;PanelViewport v=PanelViewport.read(overlayContext);
-        String key=v.left+":"+v.top+":"+v.right+":"+v.bottom+":"+getResources().getDisplayMetrics().density;
+        String key=v.left+":"+v.top+":"+v.right+":"+v.bottom+":"+overlayContext.getResources().getDisplayMetrics().density;
         if(!key.equals(viewportKey)){viewportKey=key;panel.reload();refreshPanelLayout();}
     };
     private final DisplayManager.DisplayListener displayListener=new DisplayManager.DisplayListener(){
         public void onDisplayAdded(int id){}public void onDisplayRemoved(int id){}
-        public void onDisplayChanged(int id){main.removeCallbacks(refreshViewport);main.post(refreshViewport);}
+        public void onDisplayChanged(int id){queueViewportRefresh();}
     };
     private ScrollView panelWindow;
     private OverlayPanelWindow overlayWindow;
@@ -87,6 +92,7 @@ public final class MixerService extends Service {
         activeTracker.remember("a:"+prefs(this).getString("recent_audio_package",""));
         overlayContext=Build.VERSION.SDK_INT>=30?createDisplayContext(getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,null):this;
         overlayContext=Ui.panel(overlayContext);
+        overlayContext.registerComponentCallbacks(overlayConfiguration);
         windows=overlayContext.getSystemService(WindowManager.class);
         getSystemService(DisplayManager.class).registerDisplayListener(displayListener,main);
         if(Build.VERSION.SDK_INT>=31)windows.addCrossWindowBlurEnabledListener(blurChanged);
@@ -251,6 +257,7 @@ public final class MixerService extends Service {
         if (panel != null) { panel.refreshSurface();panel.update();refreshPanelLayout();extend();return; }
         panel = new PanelView(overlayContext, true);
         panelWindow = new ScrollView(overlayContext) {
+            @Override protected void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);queueViewportRefresh();}
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
                 if (e.getAction() == MotionEvent.ACTION_OUTSIDE||BlurWidthGeometry.surround(e.getActionMasked(),e.getX(),getWidth(),getPaddingLeft())) { hide(); return true; }
                 extend(); return super.dispatchTouchEvent(e);
@@ -284,8 +291,9 @@ public final class MixerService extends Service {
         panelWindow.measure(View.MeasureSpec.makeMeasureSpec(layout.width,View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
         layout.height=Math.min(panelWindow.getMeasuredHeight(),Math.max(1,viewport.height()-safe*2));
-        layout.gravity=Gravity.TOP|Gravity.LEFT;
-        layout.x=PanelViewport.edgeX(viewport.left,viewport.right,layout.width,gap,PanelOptions.left(this));
+        boolean leftEdge=PanelOptions.left(this);
+        layout.gravity=Gravity.TOP|(leftEdge?Gravity.LEFT:Gravity.RIGHT);
+        layout.x=viewport.edgeDistance(gap,leftEdge);
         layout.y=PanelViewport.position(viewport.top,viewport.height(),layout.height,PanelOptions.percent(this),safe);
     }
 
@@ -308,12 +316,13 @@ public final class MixerService extends Service {
         OverlayPanelWindow old=overlayWindow;overlayWindow=null;panel=null;panelWindow=null;
         if(old!=null){closingWindows.add(old);old.dismiss(!closing);}
     }
-    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);viewportKey="";main.post(refreshViewport);}
+    @Override public void onConfigurationChanged(Configuration config){super.onConfigurationChanged(config);viewportKey="";queueViewportRefresh();}
 
     @Override public void onDestroy() {
         Diagnostics.event(this,"mixer","Service stopped");closing = true; instance = null; ready = false;
         if(Build.VERSION.SDK_INT>=31)windows.removeCrossWindowBlurEnabledListener(blurChanged);
         getSystemService(DisplayManager.class).unregisterDisplayListener(displayListener);
+        overlayContext.unregisterComponentCallbacks(overlayConfiguration);
         main.removeCallbacksAndMessages(null); hide();
         for(OverlayPanelWindow old:new ArrayList<>(closingWindows))old.dismiss(false);
         closingWindows.clear();

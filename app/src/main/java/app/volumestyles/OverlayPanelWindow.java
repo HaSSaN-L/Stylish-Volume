@@ -45,7 +45,7 @@ final class OverlayPanelWindow {
  WindowManager.LayoutParams attributes(){return window.getAttributes();}
  private void placeBackdrop(WindowManager.LayoutParams layout){
   WindowManager.LayoutParams visual=new WindowManager.LayoutParams();visual.copyFrom(layout);
-  Rect borders=blurBounds.get();if(content.isLaidOut()&&content.getWidth()==layout.width&&borders.left<borders.right){int extra=content.getPaddingLeft();int left=BlurWidthGeometry.left(borders.left,extra,layout.width),right=BlurWidthGeometry.right(borders.right,extra,left,layout.width);visual.x+=left;visual.width=right-left;}
+  Rect borders=blurBounds.get();if(content.isLaidOut()&&content.getWidth()==layout.width&&borders.left<borders.right){int extra=content.getPaddingLeft();int left=BlurWidthGeometry.left(borders.left,extra,layout.width),right=BlurWidthGeometry.right(borders.right,extra,left,layout.width);boolean leftEdge=(layout.gravity&Gravity.HORIZONTAL_GRAVITY_MASK)==Gravity.LEFT;visual.x+=BlurWidthGeometry.edgeOffset(left,right,layout.width,leftEdge);visual.width=right-left;}
   visual.flags|=WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE|WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
   visual.flags&=~(WindowManager.LayoutParams.FLAG_DIM_BEHIND|WindowManager.LayoutParams.FLAG_BLUR_BEHIND|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);visual.dimAmount=0;
   if(visual.x!=visualX||visual.y!=visualY||visual.width!=visualWidth||visual.height!=visualHeight){visualX=visual.x;visualY=visual.y;visualWidth=visual.width;visualHeight=visual.height;backdropWindow.setAttributes(visual);}
